@@ -5,8 +5,8 @@
       elevation="2"
     >
       <div class="text-center mb-6 mt-4">
-        <v-icon size="48" class="text-black mb-2">mdi-domain</v-icon>
-        <h2 class="text-2xl font-bold text-black">Chỉnh sửa Nhà xuất bản</h2>
+        <v-icon size="48" class="text-ink mb-2">mdi-domain</v-icon>
+        <h2 class="text-2xl font-bold text-ink">Chỉnh sửa Nhà xuất bản</h2>
       </div>
 
       <Form
@@ -23,7 +23,7 @@
             label="Tên nhà xuất bản"
             prepend-inner-icon="mdi-domain"
             variant="outlined"
-            color="black"
+            color="primary"
             :error-messages="errors"
             class="mb-2"
             :model-value="field.value"
@@ -37,7 +37,7 @@
             label="Địa chỉ"
             prepend-inner-icon="mdi-map-marker"
             variant="outlined"
-            color="black"
+            color="primary"
             :error-messages="errors"
             class="mb-2"
             :model-value="field.value"
@@ -47,7 +47,7 @@
 
         <v-btn
           type="submit"
-          class="bg-black text-white w-full py-3 rounded-md text-base"
+          class="bg-primary text-white w-full py-3 rounded-md text-base"
           depressed
         >
           Cập nhật

@@ -1,20 +1,20 @@
 <template>
-  <v-container fluid class="bg-grey-lighten-5 min-vh-100 py-12">
-    <div style="max-width: 1200px; margin: 0 auto">
-      <!-- Header Section -->
-      <div class="mb-8 text-center text-md-left">
-        <h1 class="text-h4 font-weight-bold text-blue-grey-darken-3 mb-2">
-          Thư Viện Sách
-        </h1>
-        <p class="text-body-1 text-medium-emphasis">
-          Khám phá kho tàng tri thức với hàng ngàn đầu sách hấp dẫn
+  <div class="page catalog-page">
+    <section class="page-hero">
+      <div class="wrap">
+        <p class="eyebrow">Kho sách</p>
+        <h1>Thư viện sách</h1>
+        <p>
+          Tìm theo tên sách, tác giả hoặc thể loại. Mỗi đầu sách đều có thông
+          tin chi tiết trước khi bạn đăng ký mượn.
         </p>
       </div>
+    </section>
 
-      <!-- Filter Bar -->
-      <v-card class="mb-8 pa-4 rounded-xl elevation-2" border>
+    <div class="wrap">
+      <v-card class="filter-bar" flat>
         <v-row dense align="center">
-          <v-col cols="12" md="6">
+          <v-col cols="12" md="4">
             <v-text-field
               v-model="searchQuery"
               placeholder="Tìm kiếm tên sách hoặc tác giả..."
@@ -23,13 +23,11 @@
               density="comfortable"
               hide-details
               color="primary"
-              class="rounded-lg"
-              bg-color="grey-lighten-5"
               @input="filterBooks"
             ></v-text-field>
           </v-col>
 
-          <v-col cols="12" sm="6" md="3">
+          <v-col cols="12" sm="6" md="2">
             <v-select
               v-model="selectedGenre"
               :items="genres"
@@ -39,12 +37,39 @@
               density="comfortable"
               hide-details
               color="primary"
-              bg-color="grey-lighten-5"
               @update:modelValue="filterBooks"
             ></v-select>
           </v-col>
 
-          <v-col cols="12" sm="6" md="3">
+          <v-col cols="12" sm="6" md="2">
+            <v-select
+              v-model="selectedAuthor"
+              :items="authors"
+              label="Tác giả"
+              prepend-inner-icon="mdi-fountain-pen-tip"
+              variant="outlined"
+              density="comfortable"
+              hide-details
+              color="primary"
+              @update:modelValue="filterBooks"
+            ></v-select>
+          </v-col>
+
+          <v-col cols="12" sm="6" md="2">
+            <v-select
+              v-model="selectedPublisher"
+              :items="publishers"
+              label="Nhà xuất bản"
+              prepend-inner-icon="mdi-office-building-outline"
+              variant="outlined"
+              density="comfortable"
+              hide-details
+              color="primary"
+              @update:modelValue="filterBooks"
+            ></v-select>
+          </v-col>
+
+          <v-col cols="12" sm="6" md="2">
             <v-select
               v-model="itemsPerPage"
               :items="[10, 20, 50]"
@@ -54,30 +79,37 @@
               density="comfortable"
               hide-details
               color="primary"
-              bg-color="grey-lighten-5"
               @update:modelValue="updatePagination"
             ></v-select>
           </v-col>
         </v-row>
       </v-card>
 
-      <!-- Book Grid -->
-      <div v-if="filteredBooks.length === 0" class="text-center py-16">
-        <v-icon size="64" color="grey-lighten-1" class="mb-4"
-          >mdi-book-off-outline</v-icon
-        >
-        <h3 class="text-h6 text-grey-darken-1">Không tìm thấy sách phù hợp</h3>
+      <div class="results-meta">
+        <span>
+          <strong>{{ filteredBooks.length }}</strong> đầu sách phù hợp
+        </span>
         <v-btn
-          color="primary"
+          v-if="hasActiveFilters"
           variant="text"
+          size="small"
+          color="primary"
           @click="resetFilters"
-          class="mt-2"
         >
           Xóa bộ lọc
         </v-btn>
       </div>
 
-      <v-row v-else>
+      <div v-if="filteredBooks.length === 0" class="empty-state">
+        <v-icon size="54" color="primary">mdi-book-off-outline</v-icon>
+        <h3>Không tìm thấy sách phù hợp</h3>
+        <p>Thử từ khóa khác hoặc xóa bộ lọc để xem toàn bộ kho sách.</p>
+        <v-btn color="primary" variant="flat" @click="resetFilters">
+          Xem tất cả sách
+        </v-btn>
+      </div>
+
+      <v-row v-else class="book-grid">
         <v-col
           v-for="book in paginatedBooks"
           :key="book._id"
@@ -86,22 +118,14 @@
           md="4"
           lg="3"
         >
-          <v-card
-            class="book-card h-100 d-flex flex-column rounded-xl border-thin"
-            elevation="1"
-            hover
-          >
-            <!-- Image Section -->
-            <div
-              class="image-wrapper pa-4 bg-grey-lighten-4 d-flex justify-center align-center position-relative"
-            >
+          <article class="catalog-card">
+            <div class="cover-wrap">
               <v-img
                 :src="book.anh_bia"
-                :aspect-ratio="2 / 3"
-                width="100%"
-                max-width="180"
+                :alt="`Bìa sách ${book.ten_sach}`"
+                :aspect-ratio="3 / 4"
                 cover
-                class="rounded-lg elevation-4 book-cover transition-swing"
+                class="catalog-cover"
               >
                 <template v-slot:placeholder>
                   <div class="d-flex align-center justify-center fill-height">
@@ -113,62 +137,38 @@
                 </template>
               </v-img>
 
-              <!-- Badge Thể loại (Overlay) -->
-              <v-chip
-                size="small"
-                color="primary"
-                variant="flat"
-                class="category-badge font-weight-bold"
-              >
+              <span v-if="book.ten_the_loai" class="genre-badge">
                 {{ book.ten_the_loai }}
-              </v-chip>
+              </span>
             </div>
 
-            <!-- Content Section -->
-            <div class="d-flex flex-column flex-grow-1 px-4 pt-4 pb-2">
-              <div class="mb-auto">
-                <v-tooltip :text="book.ten_sach" location="top">
-                  <template v-slot:activator="{ props }">
-                    <h3
-                      v-bind="props"
-                      class="text-subtitle-1 font-weight-bold text-blue-grey-darken-4 line-clamp-1 mb-1"
-                    >
-                      {{ book.ten_sach }}
-                    </h3>
-                  </template>
-                </v-tooltip>
+            <div class="card-body">
+              <h3 class="book-title" :title="book.ten_sach">
+                {{ book.ten_sach }}
+              </h3>
 
-                <div
-                  class="d-flex align-center text-caption text-medium-emphasis mb-3"
-                >
-                  <v-icon size="small" class="mr-1">mdi-account-edit</v-icon>
-                  <span class="text-truncate">{{ book.ten_tac_gia }}</span>
-                </div>
-              </div>
+              <p class="book-author">
+                <v-icon size="15">mdi-account-edit-outline</v-icon>
+                {{ book.ten_tac_gia }}
+              </p>
 
-              <v-divider class="mb-3"></v-divider>
-
-              <!-- Actions -->
-              <div class="d-flex align-center justify-space-between mb-2">
+              <div class="card-actions">
                 <router-link
                   :to="`/books/${book._id}`"
-                  class="text-decoration-none"
+                  class="detail-link"
                 >
-                  <v-btn
-                    variant="flat"
-                    color="blue-grey-darken-4"
-                    size="small"
-                    class="text-capitalize px-4 rounded-lg font-weight-bold"
-                  >
-                    Chi tiết
-                  </v-btn>
+                  Chi tiết
+                  <v-icon size="16">mdi-arrow-right</v-icon>
                 </router-link>
 
                 <v-btn
                   variant="text"
                   density="comfortable"
                   icon
-                  color="grey-darken-1"
+                  color="primary"
+                  :aria-label="
+                    expanded[book._id] ? 'Ẩn mô tả' : 'Hiện mô tả'
+                  "
                   @click="toggleExpand(book._id)"
                 >
                   <v-icon
@@ -181,25 +181,17 @@
               </div>
             </div>
 
-            <!-- Expandable Description -->
             <v-expand-transition>
-              <div v-show="expanded[book._id]" class="bg-grey-lighten-5">
-                <v-divider></v-divider>
-                <div class="pa-4 text-body-2 text-grey-darken-2">
-                  <span
-                    class="font-weight-bold text-caption text-uppercase d-block mb-1"
-                    >Mô tả:</span
-                  >
-                  {{ book.mo_ta || "Đang cập nhật mô tả..." }}
-                </div>
+              <div v-show="expanded[book._id]" class="card-description">
+                <span>Mô tả</span>
+                <p>{{ book.mo_ta || "Đang cập nhật mô tả..." }}</p>
               </div>
             </v-expand-transition>
-          </v-card>
+          </article>
         </v-col>
       </v-row>
 
-      <!-- Pagination -->
-      <div class="mt-12 text-center">
+      <div v-if="totalPages > 1" class="pagination-wrap">
         <v-pagination
           v-model="currentPage"
           :length="totalPages"
@@ -207,12 +199,11 @@
           active-color="primary"
           variant="flat"
           rounded="circle"
-          class="custom-pagination"
           @update:modelValue="updatePagination"
         ></v-pagination>
       </div>
     </div>
-  </v-container>
+  </div>
 </template>
 
 <script>
@@ -223,16 +214,29 @@ export default {
   data() {
     return {
       searchQuery: "",
-      selectedGenre: null,
-      itemsPerPage: 12, // Tăng lên 12 để chia hết cho 3 và 4 cột đẹp hơn
+      selectedGenre: "Tất cả",
+      selectedAuthor: "Tất cả",
+      selectedPublisher: "Tất cả",
+      itemsPerPage: 12,
       currentPage: 1,
-      genres: [],
+      genres: ["Tất cả"],
+      authors: ["Tất cả"],
+      publishers: ["Tất cả"],
+      categories: [],
       books: [],
       filteredBooks: [],
       expanded: {},
     };
   },
   computed: {
+    hasActiveFilters() {
+      return (
+        !!this.searchQuery ||
+        (this.selectedGenre && this.selectedGenre !== "Tất cả") ||
+        (this.selectedAuthor && this.selectedAuthor !== "Tất cả") ||
+        (this.selectedPublisher && this.selectedPublisher !== "Tất cả")
+      );
+    },
     totalPages() {
       return Math.ceil(this.filteredBooks.length / this.itemsPerPage);
     },
@@ -258,17 +262,49 @@ export default {
           (book) => book.ten_the_loai === this.selectedGenre
         );
       }
+      if (this.selectedAuthor && this.selectedAuthor !== "Tất cả") {
+        filtered = filtered.filter(
+          (book) => book.ten_tac_gia === this.selectedAuthor
+        );
+      }
+      if (this.selectedPublisher && this.selectedPublisher !== "Tất cả") {
+        filtered = filtered.filter(
+          (book) => book.ten_nxb === this.selectedPublisher
+        );
+      }
       this.filteredBooks = filtered;
       this.currentPage = 1;
     },
     resetFilters() {
       this.searchQuery = "";
       this.selectedGenre = "Tất cả";
+      this.selectedAuthor = "Tất cả";
+      this.selectedPublisher = "Tất cả";
+      this.filterBooks();
+    },
+    applyQueryFilters() {
+      const { author, publisher, category } = this.$route.query;
+
+      // Hỗ trợ cả tên thể loại và id thể loại (link cũ)
+      let genreName = "Tất cả";
+      if (category) {
+        if (this.genres.includes(category)) {
+          genreName = category;
+        } else {
+          const matched = this.categories.find(
+            (item) => String(item._id) === String(category)
+          );
+          genreName = matched?.ten_the_loai || "Tất cả";
+        }
+      }
+
+      this.selectedAuthor = author || "Tất cả";
+      this.selectedPublisher = publisher || "Tất cả";
+      this.selectedGenre = genreName;
       this.filterBooks();
     },
     updatePagination() {
       this.currentPage = Math.min(this.currentPage, this.totalPages || 1);
-      // Scroll to top smoothly when changing page
       window.scrollTo({ top: 0, behavior: "smooth" });
     },
     toggleExpand(bookId) {
@@ -279,11 +315,24 @@ export default {
     },
     async fetchBooksAndGenres() {
       try {
-        const booksRes = await api.get("/api/books/details");
+        const [booksRes, categoriesRes] = await Promise.all([
+          api.get("/api/books/details"),
+          api.get("/api/categories"),
+        ]);
+
         this.books = booksRes.data || [];
+        this.categories = categoriesRes.data || [];
         this.genres = [
           "Tất cả",
-          ...new Set(this.books.map((g) => g.ten_the_loai)),
+          ...new Set(this.books.map((g) => g.ten_the_loai).filter(Boolean)),
+        ];
+        this.authors = [
+          "Tất cả",
+          ...new Set(this.books.map((b) => b.ten_tac_gia).filter(Boolean)),
+        ];
+        this.publishers = [
+          "Tất cả",
+          ...new Set(this.books.map((b) => b.ten_nxb).filter(Boolean)),
         ];
         this.filteredBooks = [...this.books];
       } catch (error) {
@@ -291,69 +340,210 @@ export default {
       }
     },
   },
+  watch: {
+    "$route.query": {
+      handler() {
+        this.applyQueryFilters();
+      },
+    },
+  },
   async created() {
     await this.fetchBooksAndGenres();
+    this.applyQueryFilters();
   },
 };
 </script>
 
 <style scoped>
-/* 1. Xử lý cắt dòng văn bản */
-.line-clamp-1 {
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
+.filter-bar {
+  padding: 20px 22px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin-bottom: 22px;
+}
+
+.results-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 26px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.results-meta strong {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1rem;
+}
+
+.book-grid {
+  margin-bottom: 8px;
+}
+
+.catalog-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  transition: transform 0.28s var(--ease), border-color 0.28s var(--ease),
+    box-shadow 0.28s var(--ease);
 }
 
-/* 2. Hiệu ứng Hover Card */
-.book-card {
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+.catalog-card:hover {
+  transform: translateY(-5px);
+  border-color: rgba(179, 18, 23, 0.35);
+  box-shadow: var(--shadow-soft);
+}
+
+.cover-wrap {
+  position: relative;
+  background: var(--ivory-deep);
+  border-bottom: 1px solid var(--line);
   overflow: hidden;
 }
 
-.book-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1) !important;
+.catalog-cover {
+  transition: transform 0.5s var(--ease);
 }
 
-/* 3. Hiệu ứng ảnh bìa */
-.image-wrapper {
-  overflow: hidden;
-}
-.book-cover {
-  transition: transform 0.5s ease;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
-}
-.book-card:hover .book-cover {
-  transform: scale(1.05); /* Phóng to nhẹ ảnh khi hover */
+.catalog-card:hover .catalog-cover {
+  transform: scale(1.035);
 }
 
-/* 4. Category Badge */
-.category-badge {
+.genre-badge {
   position: absolute;
   top: 12px;
   right: 12px;
   z-index: 2;
-  opacity: 0.9;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--red);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px rgba(26, 21, 18, 0.12);
 }
 
-/* 5. Icon xoay */
+.card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 16px 16px 14px;
+}
+
+.book-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.book-author {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.detail-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--red);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.detail-link .v-icon {
+  transition: transform 0.2s var(--ease);
+}
+
+.detail-link:hover .v-icon {
+  transform: translateX(3px);
+}
+
+.card-description {
+  padding: 0 16px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--ivory);
+}
+
+.card-description span {
+  display: block;
+  margin: 12px 0 5px;
+  color: var(--red);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.card-description p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.65;
+}
+
+.empty-state {
+  padding: 72px 20px;
+  text-align: center;
+  border: 1px dashed var(--line-strong);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.empty-state h3 {
+  margin: 16px 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.empty-state p {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.pagination-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 42px;
+}
+
 .rotate-180 {
   transform: rotate(180deg);
 }
+
 .transition-transform {
   transition: transform 0.3s ease;
-}
-
-/* 6. Border mỏng tinh tế */
-.border-thin {
-  border: 1px solid rgba(0, 0, 0, 0.08);
-}
-
-.min-vh-100 {
-  min-height: 100vh;
 }
 </style>

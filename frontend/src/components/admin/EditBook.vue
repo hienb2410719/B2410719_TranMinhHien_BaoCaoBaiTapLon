@@ -5,10 +5,10 @@
       elevation="2"
     >
       <div class="text-center mb-6 mt-4">
-        <v-icon size="48" class="text-black mb-2"
+        <v-icon size="48" class="text-ink mb-2"
           >mdi-book-open-page-variant</v-icon
         >
-        <h2 class="text-2xl font-bold text-black">Chỉnh sửa Sách</h2>
+        <h2 class="text-2xl font-bold text-ink">Chỉnh sửa Sách</h2>
       </div>
 
       <Form
@@ -25,7 +25,7 @@
             label="Tên sách"
             prepend-inner-icon="mdi-book"
             variant="outlined"
-            color="black"
+            color="primary"
             :error-messages="errors"
             class="mb-2"
             :model-value="field.value"
@@ -42,7 +42,7 @@
             label="Tác giả"
             prepend-inner-icon="mdi-account"
             variant="outlined"
-            color="black"
+            color="primary"
             :error-messages="errors"
             class="mb-2"
             :model-value="field.value"
@@ -59,7 +59,7 @@
             label="Thể loại"
             prepend-inner-icon="mdi-tag"
             variant="outlined"
-            color="black"
+            color="primary"
             :error-messages="errors"
             class="mb-2"
             :model-value="field.value"
@@ -76,7 +76,7 @@
             label="Nhà xuất bản"
             prepend-inner-icon="mdi-domain"
             variant="outlined"
-            color="black"
+            color="primary"
             :error-messages="errors"
             class="mb-2"
             :model-value="field.value"
@@ -92,7 +92,7 @@
               type="number"
               prepend-inner-icon="mdi-calendar"
               variant="outlined"
-              color="black"
+              color="primary"
               :error-messages="errors"
               :model-value="field.value"
               @update:model-value="field.value = $event"
@@ -106,7 +106,7 @@
               type="number"
               prepend-inner-icon="mdi-counter"
               variant="outlined"
-              color="black"
+              color="primary"
               :error-messages="errors"
               :model-value="field.value"
               @update:model-value="field.value = $event"
@@ -122,7 +122,7 @@
               prepend-inner-icon="mdi-cash"
               suffix="VNĐ"
               variant="outlined"
-              color="black"
+              color="primary"
               :error-messages="errors"
               :model-value="field.value"
               @update:model-value="field.value = $event"
@@ -136,7 +136,7 @@
             label="Mô tả"
             prepend-inner-icon="mdi-text"
             variant="outlined"
-            color="black"
+            color="primary"
             :error-messages="errors"
             class="mb-2"
             :model-value="field.value"
@@ -151,7 +151,7 @@
             label="Link ảnh bìa"
             prepend-inner-icon="mdi-image"
             variant="outlined"
-            color="black"
+            color="primary"
             :error-messages="errors"
             class="mb-2"
             :model-value="field.value"
@@ -162,7 +162,7 @@
         <div class="flex space-x-3">
           <v-btn
             type="button"
-            class="bg-black text-white w-1/2 py-3 rounded-md text-base"
+            class="bg-primary text-white w-1/2 py-3 rounded-md text-base"
             depressed
             @click="cancelEdit"
           >
@@ -171,7 +171,7 @@
 
           <v-btn
             type="submit"
-            class="bg-black text-white w-1/2 py-3 rounded-md text-base"
+            class="bg-primary text-white w-1/2 py-3 rounded-md text-base"
             depressed
           >
             Cập nhật
@@ -216,20 +216,39 @@ export default {
       // ✅ Cập nhật schema validation cho price
       schema: yup.object({
         title: yup.string().required("Vui lòng nhập tên sách"),
-        authorId: yup.string().required("Chọn tác giả"),
-        categoryId: yup.string().required("Chọn thể loại"),
-        publisherId: yup.string().required("Chọn nhà xuất bản"),
-        publishYear: yup.number().required("Nhập năm xuất bản"),
+        authorId: yup.string().required("Vui lòng chọn tác giả"),
+        categoryId: yup.string().required("Vui lòng chọn thể loại"),
+        publisherId: yup.string().required("Vui lòng chọn nhà xuất bản"),
+        publishYear: yup
+          .number()
+          .transform((value, originalValue) =>
+            originalValue === "" ? undefined : value
+          )
+          .typeError("Năm xuất bản phải là số")
+          .required("Vui lòng nhập năm xuất bản")
+          .integer("Năm xuất bản phải là số nguyên"),
         quantity: yup
           .number()
-          .required("Nhập số lượng")
+          .transform((value, originalValue) =>
+            originalValue === "" ? undefined : value
+          )
+          .typeError("Số lượng phải là số")
+          .required("Vui lòng nhập số lượng")
+          .integer("Số lượng phải là số nguyên")
           .moreThan(0, "Số lượng phải lớn hơn 0"),
         price: yup
           .number()
-          .required("Nhập đơn giá")
+          .transform((value, originalValue) =>
+            originalValue === "" ? undefined : value
+          )
+          .typeError("Đơn giá phải là số")
+          .required("Vui lòng nhập đơn giá")
           .min(0, "Giá không được âm"),
         description: yup.string().nullable(),
-        coverImage: yup.string().url("Phải là một URL hợp lệ").required(),
+        coverImage: yup
+          .string()
+          .url("Ảnh bìa phải là một URL hợp lệ")
+          .required("Vui lòng nhập ảnh bìa"),
       }),
     };
   },

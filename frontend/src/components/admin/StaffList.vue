@@ -2,8 +2,8 @@
   <div class="p-6 bg-white rounded-xl shadow space-y-6">
     <!-- Header -->
     <div class="flex justify-between items-center">
-      <h2 class="text-2xl font-bold">Danh sách quản trị</h2>
-      <v-btn color="primary" @click="openDialog()">Thêm quản trị</v-btn>
+      <h2 class="text-2xl font-bold">Danh sách nhân viên</h2>
+      <v-btn color="primary" @click="openDialog()">Thêm nhân viên</v-btn>
     </div>
 
     <!-- Message -->
@@ -39,22 +39,23 @@
           <th>Giới tính</th>
           <th>Ngày sinh</th>
           <th>Trạng thái</th>
+          <th>Vai trò</th>
           <th>Hành động</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="(reader, index) in paginatedReaders" :key="reader._id">
           <td>{{ (currentPage - 1) * itemsPerPage + index + 1 }}</td>
-          <td>{{ reader.ho_ten }}</td>
+          <td class="whitespace-nowrap">{{ reader.ho_ten }}</td>
           <td>{{ reader.email }}</td>
-          <td>{{ reader.so_dien_thoai || "" }}</td>
+          <td class="whitespace-nowrap">{{ reader.so_dien_thoai || "" }}</td>
           <td>{{ reader.dia_chi || "" }}</td>
 
           <!-- Hiển thị Giới tính (sau địa chỉ) -->
-          <td>{{ reader.phai || "---" }}</td>
+          <td class="whitespace-nowrap">{{ reader.phai || "---" }}</td>
 
           <!-- Hiển thị Ngày sinh (sau địa chỉ) -->
-          <td>{{ formatDate(reader.ngaysinh) }}</td>
+          <td class="whitespace-nowrap">{{ formatDate(reader.ngaysinh) }}</td>
 
           <td>
             <v-chip
@@ -63,6 +64,15 @@
               size="small"
             >
               {{ reader.trang_thai === "active" ? "Hoạt động" : "Khoá" }}
+            </v-chip>
+          </td>
+          <td>
+            <v-chip
+              :color="reader.vai_tro === 'admin' ? 'deep-purple' : 'blue'"
+              variant="tonal"
+              size="small"
+            >
+              {{ reader.vai_tro === "admin" ? "Quản trị viên" : "Nhân viên" }}
             </v-chip>
           </td>
           <td>
@@ -86,8 +96,8 @@
           </td>
         </tr>
         <tr v-if="paginatedReaders.length === 0">
-          <td colspan="9" class="text-center py-4 text-gray-500">
-            Không có quản trị nào.
+          <td colspan="10" class="text-center py-4 text-gray-500">
+            Không có nhân viên nào.
           </td>
         </tr>
       </tbody>
@@ -110,7 +120,7 @@
     <v-dialog v-model="dialog" max-width="600px">
       <v-card>
         <v-card-title class="text-h5 bg-gray-100 pa-4"
-          >Thêm quản trị viên</v-card-title
+          >Thêm nhân viên</v-card-title
         >
         <v-card-text class="pa-4">
           <Form @submit="saveReader" :validation-schema="readerSchema">
@@ -184,7 +194,7 @@
                 </Field>
               </v-col>
 
-              <!-- 5. Giới tính (Đã chuyển xuống đây) -->
+              <!-- 5. Giới tính -->
               <v-col cols="12" md="6">
                 <Field
                   name="gender"
@@ -203,7 +213,7 @@
                 </Field>
               </v-col>
 
-              <!-- 6. Ngày sinh (Đã chuyển xuống đây) -->
+              <!-- 6. Ngày sinh -->
               <v-col cols="12" md="6">
                 <Field
                   name="birthdate"
@@ -280,6 +290,7 @@ import { ref, computed, watch } from "vue";
 import { Field, Form } from "vee-validate";
 import * as yup from "yup";
 import api from "@/services/api.service";
+import { confirmDialog } from "@/plugins/notify";
 
 const props = defineProps({ users: { type: Array, default: () => [] } });
 const emit = defineEmits(["refresh"]);
@@ -368,21 +379,21 @@ function closeDialog() {
 async function saveReader(values) {
   const payload = {
     ho_ten: values.name,
-    email: values.email,
+    email: String(values.email).trim().toLowerCase(),
     so_dien_thoai: values.phone,
     dia_chi: values.address,
     phai: values.gender,
     ngaysinh: values.birthdate,
     mat_khau: values.password,
     trang_thai: values.status === "Khóa" ? "inactive" : "active",
-    vai_tro: "admin",
+    vai_tro: "staff",
   };
   try {
     const res = await api.post("/api/users/register", payload);
-    message.value = "Thêm quản trị thành công!";
+    message.value = "Thêm nhân viên thành công!";
     messageType.value = "success";
 
-    readers.value.unshift(res.data);
+    if (res.data?.user) readers.value.unshift(res.data.user);
     emit("refresh");
     closeDialog();
   } catch (err) {
@@ -393,7 +404,12 @@ async function saveReader(values) {
 }
 
 async function deleteReader(userId) {
-  if (!confirm("Bạn có chắc chắn muốn xoá quản trị này không?")) return;
+  const ok = await confirmDialog({
+    title: "Xoá nhân viên",
+    message: "Bạn có chắc chắn muốn xoá nhân viên này không?",
+    confirmText: "Xoá",
+  });
+  if (!ok) return;
   try {
     await api.delete(`/api/users/${userId}`);
     readers.value = readers.value.filter((r) => r._id !== userId);

@@ -236,6 +236,87 @@ class BookService {
 
     return await this.Book.aggregate(pipeline).toArray();
   }
+
+  // Lấy sách nổi bật: ưu tiên sách được mượn nhiều, sau đó sách mới tạo
+  async findFeatured(limit = 8) {
+    const safeLimit = Math.min(Math.max(parseInt(limit) || 8, 1), 24);
+
+    const pipeline = [
+      {
+        $lookup: {
+          from: "theodoimuonsach",
+          let: { bookId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $eq: [
+                    { $toString: "$ma_sach" },
+                    { $toString: "$$bookId" },
+                  ],
+                },
+              },
+            },
+            { $count: "count" },
+          ],
+          as: "borrowStats",
+        },
+      },
+      {
+        $addFields: {
+          borrowCount: {
+            $ifNull: [{ $arrayElemAt: ["$borrowStats.count", 0] }, 0],
+          },
+        },
+      },
+      {
+        $lookup: {
+          from: "tacgia",
+          localField: "ma_tac_gia",
+          foreignField: "_id",
+          as: "tacgia",
+        },
+      },
+      { $unwind: { path: "$tacgia", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "nhaxuatban",
+          localField: "ma_nxb",
+          foreignField: "_id",
+          as: "nhaxuatban",
+        },
+      },
+      { $unwind: { path: "$nhaxuatban", preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: "theloai",
+          localField: "ma_the_loai",
+          foreignField: "_id",
+          as: "theloai",
+        },
+      },
+      { $unwind: { path: "$theloai", preserveNullAndEmptyArrays: true } },
+      {
+        $project: {
+          ten_sach: 1,
+          mo_ta: 1,
+          nam_xuat_ban: 1,
+          anh_bia: 1,
+          so_luong: 1,
+          don_gia: 1,
+          ngay_tao: 1,
+          borrowCount: 1,
+          ten_tac_gia: "$tacgia.ho_ten",
+          ten_nxb: "$nhaxuatban.ten_nxb",
+          ten_the_loai: "$theloai.ten_the_loai",
+        },
+      },
+      { $sort: { borrowCount: -1, ngay_tao: -1 } },
+      { $limit: safeLimit },
+    ];
+
+    return await this.Book.aggregate(pipeline).toArray();
+  }
 }
 
 module.exports = BookService;

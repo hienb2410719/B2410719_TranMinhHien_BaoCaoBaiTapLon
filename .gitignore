@@ -1,17 +1,77 @@
 # Node modules
+node_modules/
 frontend/node_modules/
 backend/node_modules/
 
-# Build
+# Build / output
 frontend/dist/
 frontend/build/
+frontend/.vite/
 backend/target/
 backend/build/
+coverage/
+.nyc_output/
 
-# IDE
-.vscode/
-*.log
+# Environment
 .env
+.env.*
+!.env.example
+
+# IDE / Editor
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.user
+
 # OS
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# Logs / cache / temp
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+*.tsbuildinfo
+.cache/
+.parcel-cache/
+.temp/
+tmp/
+*.tmp
+*.temp
+*.bak
+*.orig
+
+# Ảnh không cần thiết (ảnh chụp màn hình, ảnh tạm, ảnh tải về...)
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.bmp
+*.tif
+*.tiff
+*.heic
+*.avif
+*.svg
+
+# Giữ ảnh/icon cần thiết cho ứng dụng
+!frontend/public/**/*.png
+!frontend/public/**/*.jpg
+!frontend/public/**/*.jpeg
+!frontend/public/**/*.svg
+!frontend/src/assets/**/*.png
+!frontend/src/assets/**/*.jpg
+!frontend/src/assets/**/*.jpeg
+!frontend/src/assets/**/*.svg
+
+# Script seed/migration một lần (chứa tài khoản mẫu)
+backend/seed*.js
+backend/migrate*.js

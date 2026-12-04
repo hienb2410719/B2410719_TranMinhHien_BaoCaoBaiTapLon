@@ -1,75 +1,89 @@
 <template>
-  <div class="h-[80vh] flex justify-center items-center bg-white mt-10">
-    <v-card
-      class="w-full max-w-md mx-auto p-8 rounded-2xl shadow-md border border-gray-200 bg-white"
-      elevation="2"
+  <AuthShell
+    eyebrow="Độc giả"
+    title="Đăng nhập"
+    description="Dùng tài khoản độc giả để mượn sách và theo dõi lịch sử."
+    panel-title="Một thư viện trong tầm tay."
+    panel-text="Đăng nhập để tiếp tục mượn sách, xem hạn trả và gửi đánh giá cho những cuốn sách bạn đã đọc."
+    :points="[
+      'Mượn tối đa 5 cuốn mỗi đầu sách',
+      'Theo dõi hạn trả rõ ràng',
+      'Lưu lại toàn bộ lịch sử mượn',
+    ]"
+    icon="mdi-account-circle-outline"
+  >
+    <v-alert
+      v-if="serverError"
+      type="error"
+      variant="tonal"
+      density="compact"
+      class="mb-5"
     >
-      <div class="text-center mb-6 mt-4">
-        <v-icon size="48" class="text-black mb-2">mdi-login</v-icon>
-        <h2 class="text-2xl font-bold text-black">Đăng nhập người dùng</h2>
+      {{ serverError }}
+    </v-alert>
 
-        <v-alert v-if="serverError" type="error" dense text>
-          {{ serverError }}
-        </v-alert>
-      </div>
+    <Form @submit="submitLogin" :validation-schema="schema" class="auth-form">
+      <Field name="email" v-slot="{ field, errors }">
+        <v-text-field
+          v-bind="field"
+          label="Email"
+          prepend-inner-icon="mdi-email-outline"
+          variant="outlined"
+          density="comfortable"
+          color="primary"
+          :error-messages="errors"
+          class="mb-3"
+        />
+      </Field>
 
-      <Form
-        @submit="submitLogin"
-        :validation-schema="schema"
-        class="space-y-5 px-6 pb-6"
+      <Field name="password" v-slot="{ field, errors }">
+        <v-text-field
+          v-bind="field"
+          :type="showPassword ? 'text' : 'password'"
+          label="Mật khẩu"
+          prepend-inner-icon="mdi-lock-outline"
+          :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
+          @click:append-inner="showPassword = !showPassword"
+          variant="outlined"
+          density="comfortable"
+          color="primary"
+          :error-messages="errors"
+          class="mb-5"
+        />
+      </Field>
+
+      <v-btn
+        type="submit"
+        color="primary"
+        variant="flat"
+        block
+        size="large"
+        class="submit-btn"
       >
-        <Field name="email" v-slot="{ field, errors }">
-          <v-text-field
-            v-bind="field"
-            label="Email"
-            prepend-inner-icon="mdi-email-outline"
-            variant="outlined"
-            color="black"
-            :error-messages="errors"
-            class="mb-2"
-          />
-        </Field>
+        Đăng nhập
+        <v-icon end size="18">mdi-arrow-right</v-icon>
+      </v-btn>
+    </Form>
 
-        <Field name="password" v-slot="{ field, errors }">
-          <v-text-field
-            v-bind="field"
-            :type="showPassword ? 'text' : 'password'"
-            label="Mật khẩu"
-            prepend-inner-icon="mdi-lock-outline"
-            :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
-            @click:append-inner="showPassword = !showPassword"
-            variant="outlined"
-            color="black"
-            :error-messages="errors"
-            class="mb-2"
-          />
-        </Field>
-
-        <v-btn
-          type="submit"
-          class="bg-black text-white w-full py-3 rounded-md text-base"
-        >
-          Đăng nhập
-        </v-btn>
-      </Form>
-
-      <p class="text-sm text-gray-600 text-center pb-6 mt-4">
-        Bạn chưa có tài khoản?
-        <router-link to="/register" class="text-black hover:underline"
-          >Đăng ký</router-link
-        >
-      </p>
-    </v-card>
-  </div>
+    <template #footer>
+      Bạn chưa có tài khoản?
+      <router-link to="/register">Đăng ký ngay</router-link>
+      <span class="footer-dot">·</span>
+      <router-link to="/login-admin">Quản trị viên</router-link>
+    </template>
+  </AuthShell>
 </template>
 
 <script>
 import { Form, Field } from "vee-validate";
 import * as yup from "yup";
 import api from "@/services/api.service";
+import AuthShell from "@/components/AuthShell.vue";
+import notify from "@/plugins/notify";
+import { login } from "@/auth";
 
 export default {
-  components: { Form, Field },
+  components: { Form, Field, AuthShell },
 
   data() {
     return {
@@ -94,17 +108,16 @@ export default {
         const res = await api.post("/api/users/login", values);
         const { token, user } = res.data;
 
-        if (user.role === "admin") {
+        if (user.role === "admin" || user.role === "staff") {
           this.serverError =
-            "Tài khoản admin không thể đăng nhập ở trang người dùng";
+            "Tài khoản quản trị/nhân viên vui lòng đăng nhập tại trang quản trị";
           return;
         }
 
-        localStorage.setItem("token", token);
-        localStorage.setItem("user", JSON.stringify(user));
+        login(user, token);
 
         this.$router.push("/");
-        alert("Đăng nhập thành công!");
+        notify.success("Đăng nhập thành công!");
       } catch (error) {
         this.serverError =
           error.response?.data?.message || "Sai tài khoản hoặc mật khẩu";
@@ -114,3 +127,20 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.auth-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.submit-btn {
+  min-height: 50px;
+  font-weight: 700;
+}
+
+.footer-dot {
+  margin: 0 6px;
+  color: var(--line-strong);
+}
+</style>

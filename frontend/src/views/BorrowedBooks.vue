@@ -1,9 +1,14 @@
 <template>
-  <v-container class="py-8">
-    <h2 class="text-h4 font-weight-bold mb-6 text-primary d-flex align-center">
-      <v-icon class="mr-3" size="36">mdi-book-account-outline</v-icon>
-      Lịch sử mượn sách
-    </h2>
+  <div class="page borrow-page">
+    <div class="wrap">
+      <header class="page-hero borrow-hero">
+        <p class="eyebrow">Phiếu mượn</p>
+        <h1>Lịch sử mượn sách</h1>
+        <p>
+          Theo dõi trạng thái từng phiếu mượn, hạn trả dự kiến và xử lý sự cố
+          ngay tại đây.
+        </p>
+      </header>
 
     <!-- Các cảnh báo trạng thái tài khoản -->
     <v-fade-transition>
@@ -68,7 +73,7 @@
         :items="paginatedBooks"
         :loading="loading"
         no-data-text="Bạn chưa mượn quyển sách nào"
-        class="pa-2"
+        class="pa-2 library-table"
       >
         <template v-slot:bottom></template>
 
@@ -95,7 +100,7 @@
 
         <!-- Đơn giá -->
         <template v-slot:item.don_gia="{ item }">
-          <span class="font-weight-bold text-green-700">
+          <span class="font-weight-bold text-ink">
             {{ formatCurrency(item.book?.don_gia) }}
           </span>
         </template>
@@ -148,7 +153,7 @@
         <template v-slot:item.tien_phat="{ item }">
           <!-- TH1: Nếu có phí đền bù (Sự cố) -->
           <div v-if="item.phi_den_bu > 0">
-            <span class="text-purple-700 font-bold">{{
+            <span class="text-primary font-bold">{{
               formatCurrency(item.phi_den_bu)
             }}</span>
             <div class="text-caption text-grey">(Đền bù)</div>
@@ -178,7 +183,7 @@
           </v-chip>
           <div
             v-if="item.phuong_an_den_bu"
-            class="mt-1 text-caption font-weight-bold text-blue"
+            class="mt-1 text-caption font-weight-bold text-primary"
           >
             PA: {{ getMethodText(item.phuong_an_den_bu) }}
           </div>
@@ -231,7 +236,7 @@
             <div v-if="item.trang_thai === 'gap_su_co'">
               <v-btn
                 v-if="!item.phuong_an_den_bu"
-                color="deep-purple"
+                color="primary"
                 variant="flat"
                 size="small"
                 class="text-white font-bold"
@@ -273,7 +278,7 @@
     <!-- Dialogs (Giữ nguyên) -->
     <v-dialog v-model="reportDialog" max-width="400">
       <v-card>
-        <v-card-title class="bg-orange-darken-3 text-white"
+        <v-card-title class="bg-primary text-white"
           >Báo cáo sự cố</v-card-title
         >
         <v-card-text class="pt-4">
@@ -284,7 +289,7 @@
             Lưu ý: Sau khi báo cáo, tài khoản sẽ bị tạm khóa cho đến khi sự cố
             được giải quyết.
           </p>
-          <v-radio-group v-model="reportReason" color="orange-darken-3">
+          <v-radio-group v-model="reportReason" color="primary">
             <v-radio label="Mất sách" value="mat_sach"></v-radio>
             <v-radio
               label="Sách bị hư hỏng / Rách nát"
@@ -295,7 +300,7 @@
         <v-card-actions>
           <v-spacer></v-spacer>
           <v-btn variant="text" @click="reportDialog = false">Hủy</v-btn>
-          <v-btn color="orange-darken-3" variant="flat" @click="submitReport"
+          <v-btn color="primary" variant="flat" @click="submitReport"
             >Gửi báo cáo</v-btn
           >
         </v-card-actions>
@@ -304,7 +309,7 @@
 
     <v-dialog v-model="compensationDialog" max-width="500">
       <v-card>
-        <v-card-title class="bg-deep-purple text-white"
+        <v-card-title class="bg-primary text-white"
           >Chọn phương án đền bù</v-card-title
         >
         <v-card-text class="pt-4">
@@ -312,7 +317,7 @@
             Bạn muốn giải quyết sự cố cho cuốn:
             <strong>{{ selectedItem?.book?.ten_sach }}</strong> như thế nào?
           </p>
-          <v-radio-group v-model="compensationMethod" color="deep-purple">
+          <v-radio-group v-model="compensationMethod" color="primary">
             <v-radio value="tu_mua">
               <template v-slot:label>
                 <div>
@@ -328,9 +333,14 @@
                 <div>
                   <strong>Đền bù bằng tiền</strong>
                   <div class="text-caption">
-                    Phí = Giá sách ({{
-                      formatCurrency(selectedItem?.book?.don_gia)
-                    }}) + Phí xử lý (20.000 đ)
+                    <template v-if="isAdmin">
+                      Phí = Giá sách ({{
+                        formatCurrency(selectedItem?.book?.don_gia)
+                      }}) + Phí xử lý (20.000 đ)
+                    </template>
+                    <template v-else>
+                      Phí = Giá sách + Phí xử lý (20.000 đ)
+                    </template>
                   </div>
                 </div>
               </template>
@@ -344,7 +354,7 @@
         <v-card-actions>
           <v-spacer></v-spacer>
           <v-btn variant="text" @click="compensationDialog = false">Hủy</v-btn>
-          <v-btn color="deep-purple" variant="flat" @click="submitCompensation"
+          <v-btn color="primary" variant="flat" @click="submitCompensation"
             >Xác nhận</v-btn
           >
         </v-card-actions>
@@ -359,11 +369,14 @@
     >
       {{ snackbarText }}
     </v-snackbar>
-  </v-container>
+    </div>
+  </div>
 </template>
 
 <script>
 import api from "@/services/api.service";
+import { isAdmin as checkIsAdmin } from "@/auth";
+import { confirmDialog } from "@/plugins/notify";
 
 export default {
   data() {
@@ -381,21 +394,35 @@ export default {
       reportReason: "mat_sach",
       compensationMethod: "tu_mua",
 
-      headers: [
+      currentPage: 1,
+      itemsPerPage: 5,
+    };
+  },
+  computed: {
+    isAdmin() {
+      return checkIsAdmin();
+    },
+    headers() {
+      const columns = [
         { title: "Thông tin sách", key: "book_name", sortable: false },
-        { title: "Đơn giá", key: "don_gia", align: "end" },
         { title: "Ngày mượn", key: "ngay_muon" },
         { title: "Ngày trả dự kiến", key: "han_tra" },
         { title: "Ngày trả thực", key: "ngay_tra" },
         { title: "Tiền phạt / Đền bù", key: "tien_phat" },
         { title: "Trạng thái", key: "trang_thai", align: "center" },
         { title: "Hành động", key: "actions", sortable: false, align: "end" },
-      ],
-      currentPage: 1,
-      itemsPerPage: 5,
-    };
-  },
-  computed: {
+      ];
+
+      if (this.isAdmin) {
+        columns.splice(1, 0, {
+          title: "Đơn giá",
+          key: "don_gia",
+          align: "end",
+        });
+      }
+
+      return columns;
+    },
     totalPages() {
       return Math.ceil(this.borrowedBooks.length / this.itemsPerPage);
     },
@@ -498,7 +525,12 @@ export default {
     },
 
     async cancelRequest(borrowId) {
-      if (!confirm("Bạn có chắc muốn hủy yêu cầu mượn sách này?")) return;
+      const ok = await confirmDialog({
+        title: "Hủy yêu cầu mượn",
+        message: "Bạn có chắc muốn hủy yêu cầu mượn sách này?",
+        confirmText: "Hủy yêu cầu",
+      });
+      if (!ok) return;
       this.actionLoading = borrowId;
       try {
         await api.delete(`/api/borrows/${borrowId}`);
@@ -517,7 +549,13 @@ export default {
     },
 
     async returnBook(borrowId) {
-      if (!confirm("Xác nhận trả sách này?")) return;
+      const ok = await confirmDialog({
+        title: "Xác nhận trả sách",
+        message: "Xác nhận trả sách này?",
+        confirmText: "Xác nhận",
+        tone: "info",
+      });
+      if (!ok) return;
       this.actionLoading = borrowId;
       try {
         const today = new Date().toISOString();
@@ -620,15 +658,15 @@ export default {
     getStatusColor(status) {
       switch (status) {
         case "pending":
-          return "orange-darken-2";
+          return "warning";
         case "borrowing":
-          return "blue";
+          return "primary";
         case "returned":
-          return "green";
+          return "success";
         case "rejected":
           return "grey";
         case "gap_su_co":
-          return "deep-purple";
+          return "error";
         case "da_xu_ly":
           return "grey-darken-2";
         default:
@@ -671,3 +709,34 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.borrow-page {
+  padding-top: 0;
+}
+
+.borrow-hero {
+  padding-top: 48px;
+  border-bottom: 0;
+  margin-bottom: 22px;
+}
+
+.borrow-page .v-alert {
+  border-radius: 12px;
+}
+
+.library-table {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+
+.library-table :deep(thead) {
+  background: var(--ivory);
+}
+
+.library-table :deep(tbody tr:hover) {
+  background: rgba(179, 18, 23, 0.035);
+}
+</style>

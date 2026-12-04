@@ -37,7 +37,7 @@
 
       <!-- Chip hiển thị tổng số (bên phải - style nút xanh) -->
       <div
-        class="bg-blue-600 text-white px-6 py-2 rounded-full font-bold text-sm shadow-sm whitespace-nowrap"
+        class="bg-primary text-white px-6 py-2 rounded-full font-bold text-sm shadow-sm whitespace-nowrap"
       >
         Tổng: {{ filteredPublishers.length }} NXB
       </div>
@@ -70,7 +70,12 @@
             >
               <v-icon>mdi-pencil</v-icon>
             </v-btn>
-            <v-btn icon color="red" @click="deletePublisher(publisher._id)">
+            <v-btn
+              v-if="isAdmin"
+              icon
+              color="red"
+              @click="deletePublisher(publisher._id)"
+            >
               <v-icon>mdi-delete</v-icon>
             </v-btn>
           </td>
@@ -140,6 +145,15 @@ import { ref, computed, onMounted, watch } from "vue";
 import { Form, Field } from "vee-validate";
 import * as yup from "yup";
 import api from "@/services/api.service";
+import { confirmDialog } from "@/plugins/notify";
+
+let currentUser = {};
+try {
+  currentUser = JSON.parse(localStorage.getItem("user")) || {};
+} catch (error) {
+  currentUser = {};
+}
+const isAdmin = (currentUser.role || currentUser.vai_tro) === "admin";
 
 const dialog = ref(false);
 const search = ref("");
@@ -229,7 +243,12 @@ async function savePublisher(values, { setFieldError }) {
 }
 
 async function deletePublisher(id) {
-  if (confirm("Bạn có chắc chắn muốn xoá NXB này?")) {
+  const ok = await confirmDialog({
+    title: "Xoá nhà xuất bản",
+    message: "Bạn có chắc chắn muốn xoá nhà xuất bản này?",
+    confirmText: "Xoá",
+  });
+  if (ok) {
     try {
       await api.delete(`/api/publishers/${id}`);
 

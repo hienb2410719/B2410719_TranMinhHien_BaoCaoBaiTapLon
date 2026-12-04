@@ -8,7 +8,7 @@ const ApiError = require("./app/api-error");
 app.use(cors());
 app.use(express.json());
 
-app.get("/", (req, res) => {
+app.get("/api", (req, res) => {
   res.json({ message: "Welcome to the Library application." });
 });
 
@@ -21,6 +21,7 @@ const borrowRoutes = require("./app/routes/borrow.route"); // Đã chứa các t
 const userRouter = require("./app/routes/user.route");
 const commentRouter = require("./app/routes/comment.route");
 const dashboardRouter = require("./app/routes/dashboard.route");
+const penaltyRoutes = require("./app/routes/penalty.route");
 
 // ⚠️ Lưu ý: Bạn có dòng này nhưng chưa dùng.
 // Nếu file này dùng để xuất báo cáo thống kê (PDF/Excel) thì hãy sửa lại tên file cho đúng chính tả.
@@ -36,9 +37,23 @@ app.use("/api/publishers", publisherRoutes);
 app.use("/api/borrows", borrowRoutes);
 app.use("/api/comments", commentRouter);
 app.use("/api/dashboard", dashboardRouter);
+app.use("/api/penalties", penaltyRoutes);
 
 // Nếu bạn muốn dùng reportRouter cho thống kê, hãy bỏ comment dòng dưới:
 // app.use("/api/reports", reportRouter);
+
+// Serve frontend build (dùng khi chạy local + tunnel hoặc self-host).
+// Chỉ kích hoạt khi đã tồn tại frontend/dist.
+const path = require("path");
+const fs = require("fs");
+const distPath = path.join(__dirname, "..", "frontend", "dist");
+
+if (fs.existsSync(distPath)) {
+  app.use(express.static(distPath));
+  app.get(/^(?!\/api).*/, (req, res) => {
+    res.sendFile(path.join(distPath, "index.html"));
+  });
+}
 
 // Handle 404
 app.use((req, res, next) => {

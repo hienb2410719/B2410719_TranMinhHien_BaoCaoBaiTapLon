@@ -7,7 +7,7 @@
       elevation="0"
     >
       <!-- Header -->
-      <div class="bg-black text-white p-6 text-center">
+      <div class="bg-primary text-white p-6 text-center">
         <v-icon size="40" class="mb-2">mdi-account-edit-outline</v-icon>
         <h2 class="text-2xl font-bold uppercase tracking-wide">
           Chỉnh sửa thông tin
@@ -19,7 +19,7 @@
         <div v-if="isLoading" class="text-center py-10">
           <v-progress-circular
             indeterminate
-            color="black"
+            color="primary"
           ></v-progress-circular>
           <p class="mt-2 text-gray-500">Đang tải dữ liệu...</p>
         </div>
@@ -44,7 +44,7 @@
                   prepend-inner-icon="mdi-account"
                   variant="outlined"
                   density="comfortable"
-                  color="black"
+                  color="primary"
                   :error-messages="errors"
                   class="mb-1"
                 />
@@ -62,7 +62,7 @@
                   prepend-inner-icon="mdi-phone"
                   variant="outlined"
                   density="comfortable"
-                  color="black"
+                  color="primary"
                   :error-messages="errors"
                   class="mb-1"
                 />
@@ -80,7 +80,7 @@
                   prepend-inner-icon="mdi-email-outline"
                   variant="outlined"
                   density="comfortable"
-                  color="black"
+                  color="primary"
                   :error-messages="errors"
                   class="mb-1"
                 />
@@ -94,12 +94,12 @@
                   v-bind="field"
                   :model-value="field.value"
                   @update:model-value="field.handleChange"
-                  :items="['Độc giả', 'admin']"
+                  :items="['Độc giả', 'Nhân viên', 'admin']"
                   label="Vai trò"
                   prepend-inner-icon="mdi-shield-account"
                   variant="outlined"
                   density="comfortable"
-                  color="black"
+                  color="primary"
                   :error-messages="errors"
                   class="mb-1"
                 />
@@ -118,7 +118,7 @@
                   prepend-inner-icon="mdi-gender-male-female"
                   variant="outlined"
                   density="comfortable"
-                  color="black"
+                  color="primary"
                   :error-messages="errors"
                   class="mb-1"
                 />
@@ -137,7 +137,7 @@
                   prepend-inner-icon="mdi-cake-variant"
                   variant="outlined"
                   density="comfortable"
-                  color="black"
+                  color="primary"
                   :error-messages="errors"
                   class="mb-1"
                 />
@@ -155,7 +155,7 @@
                   prepend-inner-icon="mdi-map-marker"
                   variant="outlined"
                   density="comfortable"
-                  color="black"
+                  color="primary"
                   :error-messages="errors"
                   class="mb-1"
                 />
@@ -174,7 +174,7 @@
                   prepend-inner-icon="mdi-toggle-switch"
                   variant="outlined"
                   density="comfortable"
-                  color="black"
+                  color="primary"
                   :error-messages="errors"
                   class="mb-1"
                 />
@@ -196,7 +196,7 @@
 
             <v-btn
               type="submit"
-              color="black"
+              color="primary"
               height="48"
               class="flex-1 text-white font-weight-bold"
               elevation="2"
@@ -284,7 +284,12 @@ export default {
           gender: user.phai || "",
           birthdate: user.ngaysinh ? user.ngaysinh.split("T")[0] : "",
           status: user.trang_thai === "active" ? "Hoạt động" : "Khóa",
-          role: user.vai_tro === "admin" ? "admin" : "Độc giả",
+          role:
+            user.vai_tro === "admin"
+              ? "admin"
+              : user.vai_tro === "staff"
+              ? "Nhân viên"
+              : "Độc giả",
         };
         this.formKey++;
       } catch (err) {
@@ -309,7 +314,12 @@ export default {
           phai: values.gender,
           ngaysinh: values.birthdate,
           trang_thai: values.status === "Khóa" ? "inactive" : "active",
-          vai_tro: values.role === "admin" ? "admin" : "reader",
+          vai_tro:
+            values.role === "admin"
+              ? "admin"
+              : values.role === "Nhân viên"
+              ? "staff"
+              : "reader",
         };
 
         await api.put(`/api/users/${id}`, payload);

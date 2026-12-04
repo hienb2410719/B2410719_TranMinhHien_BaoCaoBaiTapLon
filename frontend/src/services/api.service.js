@@ -3,7 +3,13 @@ import axios from "axios";
 
 // Tạo một instance của Axios
 const api = axios.create({
-  baseURL: "http://localhost:3000", // đổi theo backend của bạn
+  // Đọc URL backend từ biến môi trường khi build.
+  // - Có VITE_API_URL: dùng URL backend riêng (Vercel/Render...).
+  // - Dev (Vite 3001): gọi backend localhost:3000.
+  // - Production build serve bởi backend: gọi cùng origin (tunnel/domain).
+  baseURL:
+    import.meta.env.VITE_API_URL ||
+    (import.meta.env.DEV ? "http://localhost:3000" : ""),
   headers: {
     "Content-Type": "application/json",
   },
@@ -27,11 +33,29 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
-      // Ví dụ: Token hết hạn => chuyển về trang đăng nhập
+    const status = error.response?.status;
+    const url = error.config?.url || "";
+    const isAuthRequest =
+      url.includes("/login") || url.includes("/register");
+
+    // Token hết hạn/không hợp lệ: xóa phiên và đưa về trang đăng nhập phù hợp
+    if ((status === 401 || status === 403) && !isAuthRequest) {
+      const hadToken = !!localStorage.getItem("token");
       localStorage.removeItem("token");
-      // window.location.href = "/login";
+      localStorage.removeItem("user");
+
+      if (hadToken) {
+        const currentPath = window.location.pathname;
+        const loginPath = currentPath.startsWith("/admin")
+          ? "/login-admin"
+          : "/login";
+
+        if (currentPath !== loginPath) {
+          window.location.href = loginPath;
+        }
+      }
     }
+
     return Promise.reject(error);
   }
 );

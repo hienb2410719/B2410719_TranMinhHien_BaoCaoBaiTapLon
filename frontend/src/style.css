@@ -10,3 +10,8 @@
 .no-scrollbar::-webkit-scrollbar {
   display: none; /* Chrome, Safari, Opera */
 }
+
+/* Tooltip luôn có chữ đen, dễ đọc trên nền sáng */
+.v-tooltip > .v-overlay__content {
+  color: #000 !important;
+}

@@ -9,13 +9,10 @@
           </v-avatar>
           <div>
             <h1
-              class="text-h5 text-md-h4 font-weight-bold text-blue-grey-darken-3"
+              class="text-h5 text-md-h4 font-weight-bold text-ink"
             >
               Quản lý người dùng
             </h1>
-            <p class="text-body-2 text-medium-emphasis mt-1">
-              Quản lý danh sách độc giả và nhân viên hệ thống
-            </p>
           </div>
           <!-- (Gợi ý) Bạn có thể đặt nút Thêm mới ở đây nếu muốn -->
         </div>
@@ -56,6 +53,7 @@
             </v-tab>
 
             <v-tab
+              v-if="!isStaff"
               value="staff"
               class="text-capitalize font-weight-bold text-body-1 py-4"
             >
@@ -89,6 +87,7 @@
                   <ReaderList
                     v-if="!initialLoading"
                     :users="readers"
+                    :read-only="isStaff"
                     @refresh="fetchUsers"
                   />
 
@@ -150,6 +149,17 @@ export default {
       initialLoading: true, // Loading lần đầu vào trang
     };
   },
+  computed: {
+    isStaff() {
+      let user = {};
+      try {
+        user = JSON.parse(localStorage.getItem("user")) || {};
+      } catch (error) {
+        user = {};
+      }
+      return (user.role || user.vai_tro) === "staff";
+    },
+  },
   methods: {
     async fetchUsers(showLoading = true) {
       if (showLoading) this.loading = true;
@@ -160,7 +170,10 @@ export default {
 
         // Cập nhật lại mảng dữ liệu -> Số lượng tự động thay đổi
         this.readers = users.filter((u) => u.vai_tro === "reader");
-        this.staff = users.filter((u) => u.vai_tro === "admin");
+        // Nhân viên gồm tài khoản nhân viên và quản trị viên
+        this.staff = users.filter((u) =>
+          ["staff", "admin"].includes(u.vai_tro)
+        );
       } catch (error) {
         console.error("Lỗi khi lấy danh sách người dùng:", error);
       } finally {

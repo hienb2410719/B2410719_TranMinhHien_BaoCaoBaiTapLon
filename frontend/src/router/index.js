@@ -9,6 +9,7 @@ import BookDetail from "../views/BookDetail.vue";
 import UserProfile from "../views/UserProfile.vue";
 import NotFound from "@/views/NotFound.vue";
 import BorrowedBooks from "../views/BorrowedBooks.vue";
+import LibraryDirectory from "../views/LibraryDirectory.vue";
 
 const routes = [
   {
@@ -20,6 +21,11 @@ const routes = [
     path: "/books",
     name: "BooksPage",
     component: BooksPage,
+  },
+  {
+    path: "/directory",
+    name: "LibraryDirectory",
+    component: LibraryDirectory,
   },
   {
     path: "/login",
@@ -60,12 +66,17 @@ const routes = [
   {
     path: "/admin",
     component: () => import("@/components/admin/AdminLayout.vue"),
-    meta: { requiresAuth: true, roles: ["admin"] },
+    meta: { requiresAuth: true, roles: ["admin", "staff"] },
     children: [
       {
         path: "dashboard",
         name: "AdminDashboard",
         component: () => import("@/views/admin/AdminDashboard.vue"),
+      },
+      {
+        path: "workspace",
+        name: "StaffWorkspace",
+        component: () => import("@/views/admin/StaffWorkspace.vue"),
       },
       {
         path: "books",
@@ -81,11 +92,13 @@ const routes = [
         path: "users",
         name: "UserManagement",
         component: () => import("@/components/admin/UserManagement.vue"),
+        meta: { roles: ["admin", "staff"] },
       },
       {
         path: "users/edit/:id",
         name: "EditUser",
         component: () => import("@/components/admin/EditUser.vue"),
+        meta: { roles: ["admin"] },
       },
       {
         path: "categories",
@@ -128,6 +141,12 @@ const routes = [
         component: () => import("@/components/admin/EditBorrow.vue"),
       },
       {
+        path: "penalties",
+        name: "PenaltyManager",
+        component: () => import("@/components/admin/PenaltyManager.vue"),
+        meta: { roles: ["admin", "staff"] },
+      },
+      {
         path: "comments",
         name: "Comments",
         component: () => import("@/components/admin/CommentManager.vue"),
@@ -147,13 +166,31 @@ const router = createRouter({
 // =====================================
 // KIỂM TRA ĐĂNG NHẬP + PHÂN QUYỀN ADMIN
 // =====================================
+const isTokenValid = () => {
+  const token = localStorage.getItem("token");
+  if (!token) return false;
+
+  try {
+    const base64 = token
+      .split(".")[1]
+      .replace(/-/g, "+")
+      .replace(/_/g, "/");
+    const payload = JSON.parse(atob(base64));
+    return !payload.exp || payload.exp * 1000 > Date.now();
+  } catch (error) {
+    return false;
+  }
+};
+
 router.beforeEach((to, from, next) => {
   const user = JSON.parse(localStorage.getItem("user"));
 
   // 1. Kiểm tra nếu route yêu cầu đăng nhập
   if (to.meta.requiresAuth) {
-    if (!user) {
-      return next("/login"); // Chưa có user -> về login
+    if (!user || !isTokenValid()) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      return next(to.path.startsWith("/admin") ? "/login-admin" : "/login");
     }
 
     // 2. Kiểm tra quyền (Role)
@@ -163,6 +200,24 @@ router.beforeEach((to, from, next) => {
 
       if (!to.meta.roles.includes(role)) {
         return next({ name: "NotFound" }); // Không đúng quyền -> 404 hoặc 403
+      }
+    }
+  }
+
+  // 3. Quản trị viên/nhân viên chỉ được dùng khu quản trị và hồ sơ cá nhân,
+  // không được vào các trang dành cho độc giả (trang chủ, sách, mượn sách...).
+  if (user && isTokenValid()) {
+    const role = user.role || user.vai_tro;
+    const staffRoles = ["admin", "staff"];
+
+    if (staffRoles.includes(role)) {
+      const canUsePage =
+        to.path === "/profile" ||
+        to.path === "/login-admin" ||
+        to.path.startsWith("/admin");
+
+      if (!canUsePage) {
+        return next("/admin/dashboard");
       }
     }
   }

@@ -8,6 +8,16 @@ export const authState = reactive({
     : null,
 });
 
+export function isAdmin() {
+  let user = authState.user;
+  try {
+    user = JSON.parse(localStorage.getItem("user")) || user;
+  } catch (error) {
+    // giữ nguyên user từ authState nếu dữ liệu localStorage không hợp lệ
+  }
+  return user?.role === "admin" || user?.vai_tro === "admin";
+}
+
 export function login(user, token) {
   localStorage.setItem("token", token);
   localStorage.setItem("user", JSON.stringify(user));

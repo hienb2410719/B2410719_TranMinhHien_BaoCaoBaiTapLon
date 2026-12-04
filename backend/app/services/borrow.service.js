@@ -12,9 +12,13 @@ class BorrowService {
     const borrow = {
       ma_doc_gia: payload.ma_doc_gia,
       ma_sach: payload.ma_sach,
-      ngay_muon: payload.ngay_muon || new Date(),
-      han_tra: payload.han_tra,
-      ngay_tra_thuc_te: payload.ngay_tra_thuc_te || null,
+      ngay_muon: payload.ngay_muon ? new Date(payload.ngay_muon) : new Date(),
+      han_tra: payload.han_tra ? new Date(payload.han_tra) : undefined,
+      ngay_tra_thuc_te: payload.ngay_tra_thuc_te
+        ? new Date(payload.ngay_tra_thuc_te)
+        : null,
+      ngay_tao: payload.ngay_tao ? new Date(payload.ngay_tao) : new Date(),
+      ngay_duyet: payload.ngay_duyet ? new Date(payload.ngay_duyet) : undefined,
       tien_phat: payload.tien_phat || 0,
       trang_thai: payload.trang_thai || "pending",
       so_luong: parseInt(payload.so_luong) || 1,
@@ -60,6 +64,30 @@ class BorrowService {
     if (book.so_luong < requestedQuantity) {
       throw new Error(
         `Sách chỉ còn ${book.so_luong} bản, không đủ số lượng yêu cầu`
+      );
+    }
+
+    // Mỗi độc giả chỉ được mượn tối đa 5 cuốn cho mỗi đầu sách
+    const activeBorrows = await this.Borrow.aggregate([
+      {
+        $match: {
+          ma_doc_gia: String(borrow.ma_doc_gia),
+          ma_sach: String(borrow.ma_sach),
+          trang_thai: { $in: ["pending", "borrowing", "gap_su_co"] },
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: { $ifNull: ["$so_luong", 1] } },
+        },
+      },
+    ]).toArray();
+    const alreadyBorrowed = activeBorrows[0]?.total || 0;
+
+    if (alreadyBorrowed + requestedQuantity > 5) {
+      throw new Error(
+        "Mỗi độc giả chỉ được mượn tối đa 5 cuốn cho mỗi đầu sách"
       );
     }
 

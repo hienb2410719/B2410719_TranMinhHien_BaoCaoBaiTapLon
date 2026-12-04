@@ -37,7 +37,7 @@
 
       <!-- Chip hiển thị tổng số (bên phải - style nút xanh) -->
       <div
-        class="bg-blue-600 text-white px-6 py-2 rounded-full font-bold text-sm shadow-sm whitespace-nowrap"
+        class="bg-primary text-white px-6 py-2 rounded-full font-bold text-sm shadow-sm whitespace-nowrap"
       >
         Tổng: {{ filteredAuthors.length }} tác giả
       </div>
@@ -57,8 +57,8 @@
       <tbody>
         <tr v-for="(author, index) in paginatedAuthors" :key="author._id">
           <td>{{ (currentPage - 1) * itemsPerPage + index + 1 }}</td>
-          <td>{{ author.ho_ten }}</td>
-          <td>{{ author.quoc_tich }}</td>
+          <td class="whitespace-nowrap">{{ author.ho_ten }}</td>
+          <td class="whitespace-nowrap">{{ author.quoc_tich }}</td>
           <td>{{ author.tieu_su }}</td>
           <td>
             <v-btn
@@ -69,7 +69,12 @@
             >
               <v-icon>mdi-pencil</v-icon>
             </v-btn>
-            <v-btn icon color="red" @click="deleteAuthor(author._id)">
+            <v-btn
+              v-if="isAdmin"
+              icon
+              color="red"
+              @click="deleteAuthor(author._id)"
+            >
               <v-icon>mdi-delete</v-icon>
             </v-btn>
           </td>
@@ -149,6 +154,15 @@ import { ref, computed, onMounted, watch } from "vue";
 import { Field, Form } from "vee-validate";
 import * as yup from "yup";
 import api from "@/services/api.service";
+import { confirmDialog } from "@/plugins/notify";
+
+let currentUser = {};
+try {
+  currentUser = JSON.parse(localStorage.getItem("user")) || {};
+} catch (error) {
+  currentUser = {};
+}
+const isAdmin = (currentUser.role || currentUser.vai_tro) === "admin";
 
 const dialog = ref(false);
 const search = ref("");
@@ -236,7 +250,12 @@ async function saveAuthor(values, { setFieldError }) {
 
 // Xóa tác giả
 async function deleteAuthor(id) {
-  if (confirm("Bạn có chắc chắn muốn xoá tác giả này?")) {
+  const ok = await confirmDialog({
+    title: "Xoá tác giả",
+    message: "Bạn có chắc chắn muốn xoá tác giả này?",
+    confirmText: "Xoá",
+  });
+  if (ok) {
     try {
       await api.delete(`/api/authors/${id}`);
 

@@ -1,46 +1,45 @@
 <template>
-  <v-container class="py-6">
-    <v-row class="align-center mb-4" no-gutters>
-      <v-col cols="auto">
-        <h3 class="font-weight-bold text-h5 text-primary">
-          <v-icon start>mdi-bookshelf</v-icon>
-          Khám Phá Danh Mục
-        </h3>
-      </v-col>
+  <section class="category-section">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Danh mục</p>
+          <h2 class="section-title">Tìm theo thể loại</h2>
+          <p>Chọn một thể loại để thu hẹp kho sách và tìm cuốn phù hợp nhanh hơn.</p>
+        </div>
 
-      <v-spacer />
+        <router-link to="/books" class="text-link">
+          Xem toàn bộ kho sách
+          <v-icon size="18">mdi-arrow-right</v-icon>
+        </router-link>
+      </div>
 
-      <v-col cols="auto">
-        <v-btn
-          variant="text"
-          color="primary"
-          size="small"
-          class="text-none font-weight-medium"
-          @click="viewAllCategories"
+      <div class="category-row">
+        <button
+          type="button"
+          class="category-pill"
+          :class="{ 'is-active': !route.query.category }"
+          @click="clearCategory"
         >
-          Xem tất cả
-          <v-icon end>mdi-arrow-right</v-icon>
-        </v-btn>
-      </v-col>
-    </v-row>
+          Tất cả
+        </button>
 
-    <v-slide-group show-arrows>
-      <v-slide-group-item v-for="category in categories" :key="category._id">
-        <v-chip
-          :class="['ma-2 category-chip']"
-          :color="
-            route.query.category === category._id ? 'primary' : 'grey-darken-1'
-          "
-          :variant="route.query.category === category._id ? 'flat' : 'tonal'"
-          pill
-          size="large"
-          @click="selectCategory(category._id)"
+        <button
+          v-for="category in categories"
+          :key="category._id"
+          type="button"
+          class="category-pill"
+          :class="{
+            'is-active': route.query.category === category.ten_the_loai,
+          }"
+          :aria-pressed="route.query.category === category.ten_the_loai"
+          @click="selectCategory(category)"
         >
           {{ category.ten_the_loai }}
-        </v-chip>
-      </v-slide-group-item>
-    </v-slide-group>
-  </v-container>
+        </button>
+      </div>
+    </div>
+  </section>
 </template>
 
 <script setup>
@@ -53,31 +52,21 @@ const route = useRoute();
 
 const categories = ref([]);
 
-// Logic chọn danh mục
-const selectCategory = (id) => {
-  // Nếu category hiện tại đã chọn, thì BỎ CHỌN (clearCategory)
-  if (route.query.category === id) {
-    clearCategory();
+const selectCategory = (category) => {
+  if (route.query.category === category.ten_the_loai) {
+    router.push({ path: "/books" });
   } else {
-    // Ngược lại, thêm ID vào query
-    const query = { ...route.query, category: id };
-    router.push({ query });
+    router.push({
+      path: "/books",
+      query: { category: category.ten_the_loai },
+    });
   }
 };
 
-// 2. Logic xóa bộ lọc: Xóa tham số category khỏi URL
 const clearCategory = () => {
-  const query = { ...route.query };
-  delete query.category;
-  router.push({ query });
+  router.push({ path: "/books" });
 };
 
-const viewAllCategories = () => {
-  // Thay vì dùng tên route, bạn dùng path trực tiếp:
-  router.push("/books");
-};
-
-// 4. Fetch API để lấy danh sách categories
 const fetchCategories = async () => {
   try {
     const response = await api.get("/api/categories");
@@ -93,20 +82,53 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Tùy chỉnh chip */
-.category-chip {
-  transition: all 0.2s ease-in-out;
-  cursor: pointer;
+.category-section {
+  padding: 56px 0;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.category-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.category-pill {
+  padding: 11px 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-body);
+  font-size: 0.86rem;
   font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease,
+    color 0.2s ease, transform 0.2s ease;
 }
 
-.category-chip:hover {
+.category-pill:hover {
+  border-color: var(--red);
+  color: var(--red);
   transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
-.v-chip--variant-flat.bg-primary {
-  font-weight: 700 !important; /* In đậm chữ khi chip active */
-  transform: scale(1.03);
+.category-pill.is-active {
+  border-color: var(--red);
+  background: var(--red);
+  color: #fff;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .category-section {
+    padding: 44px 0;
+  }
+
+  .category-pill {
+    padding: 10px 16px;
+    font-size: 0.82rem;
+  }
 }
 </style>

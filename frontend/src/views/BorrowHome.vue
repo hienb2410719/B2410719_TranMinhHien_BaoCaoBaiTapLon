@@ -1,5 +1,5 @@
 <template>
-  <v-app>
+  <div class="home">
     <BookSlider :books="sliderBooks" />
     <CategoryCarousel />
     <TopBooks :books="topBooksList" />
@@ -7,7 +7,7 @@
     <FeatureHighlight />
     <CallToAction />
     <FooterInfo />
-  </v-app>
+  </div>
 </template>
 
 <script>
@@ -17,7 +17,7 @@ import FeatureHighlight from "@/components/FeatureHighlight.vue";
 import CallToAction from "@/components/CallToAction.vue";
 import FooterInfo from "@/components/FooterInfo.vue";
 import TopBooks from "@/components/TopBooks.vue";
-import BookSlider from "@/components/BookSlider.vue"; // Component Slider
+import BookSlider from "@/components/BookSlider.vue";
 import api from "@/services/api.service";
 
 export default {
@@ -33,13 +33,12 @@ export default {
   },
   data() {
     return {
-      sliderBooks: [], // Dữ liệu cho BookSlider (Top 3)
-      topBooksList: [], // Dữ liệu cho TopBooks (Các cuốn tiếp theo)
-      generalBooksList: [], // Dữ liệu sách chung (sau khi lọc category)
+      sliderBooks: [],
+      topBooksList: [],
+      generalBooksList: [],
     };
   },
   methods: {
-    // Lấy sách chung và sách theo category
     async fetchGeneralBooks() {
       try {
         const category = this.$route.query.category;
@@ -53,17 +52,14 @@ export default {
       }
     },
 
-    // Lấy sách nổi bật để chia cho Slider và TopBooks
     async fetchFeaturedAndTopBooks() {
       try {
-        // GIẢ ĐỊNH: Endpoint API này trả về 8 cuốn sách nổi bật/bán chạy
         const response = await api.get("/api/books/featured", {
           params: { limit: 8 },
         });
 
-        // Phân chia dữ liệu:
-        this.sliderBooks = response.data.slice(0, 3); // 3 cuốn đầu cho Slider
-        this.topBooksList = response.data.slice(3); // Các cuốn còn lại cho TopBooks
+        this.sliderBooks = response.data.slice(0, 3);
+        this.topBooksList = response.data.slice(3);
       } catch (error) {
         console.error("Lỗi khi tải sách nổi bật:", error);
         this.sliderBooks = [];
@@ -72,11 +68,10 @@ export default {
     },
   },
   watch: {
-    // Theo dõi sự thay đổi category từ CategoryCarousel
     "$route.query.category": {
       immediate: true,
       handler() {
-        this.fetchGeneralBooks(); // Chỉ cần cập nhật danh sách sách chung
+        this.fetchGeneralBooks();
       },
     },
   },
@@ -86,3 +81,9 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.home {
+  background: var(--ivory);
+}
+</style>

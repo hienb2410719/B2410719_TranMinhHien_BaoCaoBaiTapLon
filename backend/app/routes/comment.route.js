@@ -1,6 +1,7 @@
 const express = require("express");
 const commentController = require("../controllers/comment.controller");
 const verifyToken = require("../middlewares/authJwt");
+const { requireRole } = require("../middlewares/authorize");
 
 const router = express.Router();
 
@@ -21,7 +22,12 @@ router.put("/:id", verifyToken, commentController.update);
 // Xoá một bình luận theo ID
 router.delete("/:id", verifyToken, commentController.delete);
 
-// Xoá tất cả bình luận
-router.delete("/", verifyToken, commentController.deleteAll);
+// Xoá tất cả bình luận (admin/nhân viên)
+router.delete(
+  "/",
+  verifyToken,
+  requireRole("admin", "staff"),
+  commentController.deleteAll
+);
 
 module.exports = router;

@@ -6,6 +6,13 @@ const MongoDB = require("../utils/mongodb.util");
 
 const JWT_SECRET = process.env.JWT_SECRET || "library_staff_secret";
 
+// Không trả mật khẩu (đã mã hóa) ra ngoài
+const sanitizeUser = (user) => {
+  if (!user) return user;
+  const { mat_khau, ...safeUser } = user;
+  return safeUser;
+};
+
 exports.register = async (req, res, next) => {
   const {
     ho_ten,
@@ -24,23 +31,32 @@ exports.register = async (req, res, next) => {
   }
 
   try {
+    const normalizedEmail = String(email).trim().toLowerCase();
     const userService = new UserService(MongoDB.client);
-    const existing = await userService.find({ $or: [{ email }] });
+    const existing = await userService.findByEmail(normalizedEmail);
 
-    if (existing.length > 0) {
+    if (existing) {
       return next(new ApiError(400, "Email người dùng đã tồn tại"));
     }
 
     const hashedPassword = await bcrypt.hash(mat_khau, 10);
 
+    // Chỉ admin được tạo tài khoản nhân viên/quản trị.
+    // Người dùng tự đăng ký luôn được gán vai trò độc giả.
+    const requestedRole = ["reader", "staff", "admin"].includes(vai_tro)
+      ? vai_tro
+      : "reader";
+    const finalRole = req.role === "admin" ? requestedRole : "reader";
+
     const newUser = {
       ho_ten,
       so_dien_thoai,
       dia_chi,
-      email,
+      email: normalizedEmail,
       mat_khau: hashedPassword,
       trang_thai,
-      vai_tro,
+      vai_tro: finalRole,
+      chuc_vu: req.body.chuc_vu || null,
       phai: phai || null, // <── thêm
       ngaysinh: ngaysinh ? new Date(ngaysinh) : null, // <── thêm
     };
@@ -65,13 +81,11 @@ exports.login = async (req, res, next) => {
 
   try {
     const userService = new UserService(MongoDB.client);
-    const userList = await userService.find({ email });
+    const user = await userService.findByEmail(email);
 
-    if (userList.length === 0) {
+    if (!user) {
       return next(new ApiError(404, "Không tìm thấy người dùng"));
     }
-
-    const user = userList[0];
     const isMatch = await bcrypt.compare(password, user.mat_khau);
 
     if (!isMatch) {
@@ -120,13 +134,25 @@ exports.update = async (req, res, next) => {
         );
       }
     }
-    const updated = await userService.update(req.params.id, req.body);
+    const updateData = { ...req.body };
+
+    // Người dùng/nhân viên không được tự đổi vai trò/trạng thái tài khoản
+    if (req.role !== "admin") {
+      delete updateData.vai_tro;
+      delete updateData.trang_thai;
+      delete updateData.mat_khau;
+    }
+
+    const updated = await userService.update(req.params.id, updateData);
 
     if (!updated) {
       return next(new ApiError(404, "User not found"));
     }
 
-    return res.send({ message: "User updated successfully", data: updated });
+    return res.send({
+      message: "User updated successfully",
+      data: sanitizeUser(updated),
+    });
   } catch (error) {
     console.error("Update error:", error);
     return next(new ApiError(500, "An error occurred while updating the user"));
@@ -143,7 +169,7 @@ exports.getProfile = async (req, res, next) => {
       return next(new ApiError(404, "User not found"));
     }
 
-    return res.send(user);
+    return res.send(sanitizeUser(user));
   } catch (error) {
     console.error("Find by ID error:", error);
     return next(
@@ -161,7 +187,7 @@ exports.getById = async (req, res, next) => {
       return next(new ApiError(404, "User not found"));
     }
 
-    return res.send(user);
+    return res.send(sanitizeUser(user));
   } catch (error) {
     console.error("Find by ID error:", error);
     return next(
@@ -195,7 +221,13 @@ exports.getAllUser = async (req, res, next) => {
     const userService = new UserService(MongoDB.client);
     const userList = await userService.findAll();
 
-    return res.send(userList);
+    // Nhân viên chỉ được xem danh sách độc giả, không xem tài khoản nhân viên/quản trị
+    const visibleUsers =
+      req.role === "staff"
+        ? userList.filter((user) => user.vai_tro === "reader")
+        : userList;
+
+    return res.send(visibleUsers.map(sanitizeUser));
   } catch (error) {
     console.error("Get all user error:", error);
     return next(

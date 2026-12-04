@@ -1,183 +1,190 @@
 <template>
-  <v-footer color="grey-darken-4" dark class="pa-0">
-    <v-container class="py-10">
-      <v-row justify="center" align="start">
-        <v-col cols="12" md="6" class="text-center text-md-left mb-8">
-          <div class="d-flex align-center justify-center justify-md-start mb-3">
-            <v-icon color="primary" size="30">mdi-bookshelf</v-icon>
-            <span class="text-h6 font-weight-bold ml-2 text-white text-no-wrap">
-              Thư Viện Trực Tuyến
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <router-link to="/" class="brand">
+            <span class="brand-mark">
+              <v-icon size="20">mdi-bookshelf</v-icon>
             </span>
-          </div>
+            <span class="brand-name">H eBook</span>
+          </router-link>
 
-          <p class="footer-text footer-description">
-            Khám phá kho sách khổng lồ, nơi tri thức luôn sẵn sàng cho bạn.
+          <p>
+            Kho sách của trường, mở cửa mọi lúc. Tra cứu, mượn và theo dõi hạn
+            trả ngay trong một tài khoản.
           </p>
+        </div>
 
-          <div class="mt-4 d-flex justify-center justify-md-start">
-            <v-btn
-              icon
-              size="small"
-              variant="text"
-              color="white"
-              href="#"
-              target="_blank"
-              ><v-icon>mdi-facebook</v-icon></v-btn
-            >
-            <v-btn
-              icon
-              size="small"
-              variant="text"
-              color="white"
-              href="#"
-              target="_blank"
-              ><v-icon>mdi-twitter</v-icon></v-btn
-            >
-            <v-btn
-              icon
-              size="small"
-              variant="text"
-              color="white"
-              href="#"
-              target="_blank"
-              ><v-icon>mdi-instagram</v-icon></v-btn
-            >
-          </div>
-        </v-col>
+        <div class="footer-col">
+          <h3>Thư viện</h3>
+          <router-link to="/">Trang chủ</router-link>
+          <router-link to="/books">Kho sách</router-link>
+          <router-link to="/borrowed-books">Sách đã mượn</router-link>
+        </div>
 
-        <v-col cols="12" md="6">
-          <v-row justify="start">
-            <v-col cols="4" sm="4" class="footer-link-col">
-              <h5 class="footer-title">Liên kết</h5>
-              <v-list class="footer-list list-align-mobile">
-                <v-list-item to="/" link
-                  ><v-list-item-title class="footer-text"
-                    >Trang chủ</v-list-item-title
-                  ></v-list-item
-                >
-                <v-list-item to="/books" link
-                  ><v-list-item-title class="footer-text"
-                    >Kho sách</v-list-item-title
-                  ></v-list-item
-                >
-                <v-list-item to="/about" link
-                  ><v-list-item-title class="footer-text"
-                    >Về chúng tôi</v-list-item-title
-                  ></v-list-item
-                >
-              </v-list>
-            </v-col>
+        <div class="footer-col">
+          <h3>Tài khoản</h3>
+          <router-link to="/login">Đăng nhập</router-link>
+          <router-link to="/register">Đăng ký</router-link>
+          <router-link to="/profile">Hồ sơ cá nhân</router-link>
+        </div>
 
-            <v-col cols="4" sm="4" class="footer-link-col">
-              <h5 class="footer-title">Hỗ trợ</h5>
-              <v-list class="footer-list list-align-mobile">
-                <v-list-item to="/faq" link
-                  ><v-list-item-title class="footer-text"
-                    >Hỏi đáp (FAQ)</v-list-item-title
-                  ></v-list-item
-                >
-                <v-list-item to="/contact" link
-                  ><v-list-item-title class="footer-text"
-                    >Liên hệ</v-list-item-title
-                  ></v-list-item
-                >
-                <v-list-item to="/terms" link
-                  ><v-list-item-title class="footer-text"
-                    >Điều khoản</v-list-item-title
-                  ></v-list-item
-                >
-              </v-list>
-            </v-col>
+        <div class="footer-col footer-contact">
+          <h3>Liên hệ</h3>
+          <p>
+            <v-icon size="16">mdi-email-outline</v-icon>
+            support@hebook.vn
+          </p>
+          <p>
+            <v-icon size="16">mdi-map-marker-outline</v-icon>
+            TP. Hồ Chí Minh
+          </p>
+          <p>
+            <v-icon size="16">mdi-clock-outline</v-icon>
+            Tra cứu trực tuyến 24/7
+          </p>
+        </div>
+      </div>
 
-            <v-col cols="4" sm="4" class="footer-contact-col">
-              <h5 class="footer-title">Liên hệ</h5>
-
-              <p class="footer-text contact-line">
-                <v-icon start size="16" color="primary">mdi-map-marker</v-icon
-                >Đường XYZ, Quận ABC, TP. Hồ Chí Minh
-              </p>
-              <p class="footer-text contact-line">
-                <v-icon start size="16" color="primary">mdi-email</v-icon
-                >support@thuvientructuyen.vn
-              </p>
-              <p class="footer-text contact-line">
-                <v-icon start size="16" color="primary">mdi-phone</v-icon>(028)
-                1234 5678
-              </p>
-            </v-col>
-          </v-row>
-        </v-col>
-      </v-row>
-    </v-container>
-  </v-footer>
+      <div class="footer-bottom">
+        <span>© {{ year }} H eBook</span>
+        <span>Hệ thống mượn sách online</span>
+      </div>
+    </div>
+  </footer>
 </template>
+
+<script>
+export default {
+  name: "FooterInfo",
+  data() {
+    return {
+      year: new Date().getFullYear(),
+    };
+  },
+};
+</script>
+
 <style scoped>
-/* -------------------- STYLE CHUNG & MÀU SẮC -------------------- */
-.footer-title,
-.footer-text,
-.footer-list .v-list-item-title {
-  color: white !important;
+.site-footer {
+  padding: 72px 0 0;
+  background: var(--paper);
+  border-top: 1px solid var(--line);
 }
 
-.footer-text {
-  font-size: 0.85rem;
-  line-height: 1.6;
+.footer-grid {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr 1.2fr;
+  gap: 48px;
+  padding-bottom: 54px;
 }
 
-.contact-line {
-  margin-bottom: 6px;
-  white-space: nowrap;
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  text-decoration: none;
 }
 
-/* -------------------- LIST VÀ CĂN CHỈNH -------------------- */
-.footer-list {
-  background: transparent !important;
-  padding: 0 !important;
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--red);
+  color: #fff;
 }
 
-.footer-list .v-list-item {
-  /* Xóa padding/margin để tránh lỗi chồng chéo */
-  padding: 4px 0 !important;
-  min-height: 26px !important;
-  margin: 0 !important;
-  text-align: center; /* Mặc định căn giữa cho mobile */
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 600;
 }
 
-/* -------------------- RESPONSIVE FIXES -------------------- */
+.footer-brand p {
+  max-width: 300px;
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.75;
+}
 
-@media (min-width: 960px) {
-  /* Cho md và lớn hơn */
-  /* CĂN TRÁI CHO CỘT TRÁI */
-  .footer-description {
-    text-align: left !important;
-    margin-left: 0 !important;
+.footer-col h3 {
+  margin: 4px 0 18px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.footer-col a {
+  display: block;
+  margin-bottom: 11px;
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.footer-col a:hover {
+  color: var(--red);
+}
+
+.footer-contact p {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 0 12px;
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.footer-contact .v-icon {
+  margin-top: 2px;
+  color: var(--red);
+  flex: 0 0 auto;
+}
+
+.footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 22px 0 26px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+@media (max-width: 960px) {
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 38px;
+  }
+}
+
+@media (max-width: 600px) {
+  .site-footer {
+    padding-top: 54px;
   }
 
-  /* CĂN TRÁI CHO TIÊU ĐỀ VÀ TEXT CỦA CỘT PHẢI */
-  .footer-title,
-  .footer-contact-col .footer-text,
-  .footer-link-col .footer-list .v-list-item-title {
-    text-align: left !important;
-    margin-left: 0 !important;
+  .footer-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
   }
 
-  /* Đảm bảo link list items căn trái */
-  .footer-list .v-list-item {
-    justify-content: flex-start !important;
-  }
-
-  /* Điều chỉnh căn chỉnh cho các cột 4, 4, 4 trên desktop */
-  .footer-link-col {
-    padding-left: 12px !important;
-  }
-}
-
-@media (max-width: 959px) {
-  /* Cho mobile và tablet */
-  /* Căn giữa cho mô tả cột trái */
-  .footer-description {
-    text-align: center !important;
-    margin: auto;
+  .footer-bottom {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 </style>

@@ -5,7 +5,18 @@
       <div>
         <h2 class="text-2xl font-bold">Quản lý Sách</h2>
       </div>
-      <v-btn color="primary" @click="openDialog()">Thêm Sách</v-btn>
+      <div class="flex gap-2">
+        <v-btn
+          v-if="isAdmin"
+          color="red"
+          variant="outlined"
+          prepend-icon="mdi-delete-sweep-outline"
+          @click="deleteAllBooks"
+        >
+          Xóa tất cả
+        </v-btn>
+        <v-btn color="primary" @click="openDialog()">Thêm Sách</v-btn>
+      </div>
     </div>
 
     <!-- Thông báo lỗi/thành công -->
@@ -42,7 +53,7 @@
         <v-chip color="primary" variant="flat" class="font-weight-bold">
           Tổng: {{ filteredBooks.length }} đầu sách
         </v-chip>
-        <v-chip color="teal" variant="tonal" class="font-weight-bold">
+        <v-chip color="primary" variant="tonal" class="font-weight-bold">
           Kho: {{ totalStock }} cuốn
         </v-chip>
       </div>
@@ -57,7 +68,7 @@
           <th>Tên sách</th>
           <th>Tác giả</th>
           <th>Thể loại</th>
-          <!-- <th>Nhà xuất bản</th> -->
+          <th>Nhà xuất bản</th>
           <th>Năm XB</th>
           <th>Đơn giá</th>
           <!-- ✅ Thêm cột đơn giá -->
@@ -79,11 +90,11 @@
           <td>{{ book.ten_sach }}</td>
           <td>{{ book.ten_tac_gia }}</td>
           <td>{{ book.ten_the_loai }}</td>
-          <!-- <td>{{ book.ten_nxb }}</td> -->
+          <td>{{ book.ten_nxb || "—" }}</td>
           <td>{{ book.nam_xuat_ban }}</td>
 
           <!-- ✅ Hiển thị giá tiền -->
-          <td class="font-weight-bold text-green-700">
+          <td class="font-weight-bold text-ink">
             {{ formatCurrency(book.don_gia) }}
           </td>
 
@@ -105,13 +116,18 @@
             >
               <v-icon>mdi-pencil</v-icon>
             </v-btn>
-            <v-btn icon color="red" @click="deleteBook(book._id)">
+            <v-btn
+              v-if="isAdmin"
+              icon
+              color="red"
+              @click="deleteBook(book._id)"
+            >
               <v-icon>mdi-delete</v-icon>
             </v-btn>
           </td>
         </tr>
         <tr v-if="paginatedBooks.length === 0">
-          <td colspan="10" class="text-center py-6 text-gray-500">
+          <td colspan="11" class="text-center py-6 text-gray-500">
             Không tìm thấy sách nào.
           </td>
         </tr>
@@ -249,12 +265,20 @@ import { ref, computed, onMounted, watch } from "vue";
 import { Form, Field } from "vee-validate";
 import * as yup from "yup";
 import api from "@/services/api.service";
+import { confirmDialog } from "@/plugins/notify";
 
 const currentPage = ref(1);
 const itemsPerPage = ref(5);
 
 // Data
 const books = ref([]);
+let currentUser = {};
+try {
+  currentUser = JSON.parse(localStorage.getItem("user")) || {};
+} catch (error) {
+  currentUser = {};
+}
+const isAdmin = (currentUser.role || currentUser.vai_tro) === "admin";
 const dialog = ref(false);
 const search = ref("");
 const message = ref("");
@@ -266,17 +290,39 @@ const publishers = ref([]);
 // ✅ Cập nhật Schema xác thực thêm price
 const bookSchema = yup.object({
   title: yup.string().required("Vui lòng nhập tên sách"),
-  authorId: yup.string().required("Chọn tác giả"),
-  categoryId: yup.string().required("Chọn thể loại"),
-  publisherId: yup.string().required("Chọn nhà xuất bản"),
-  publishYear: yup.number().required("Nhập năm xuất bản"),
+  authorId: yup.string().required("Vui lòng chọn tác giả"),
+  categoryId: yup.string().required("Vui lòng chọn thể loại"),
+  publisherId: yup.string().required("Vui lòng chọn nhà xuất bản"),
+  publishYear: yup
+    .number()
+    .transform((value, originalValue) =>
+      originalValue === "" ? undefined : value
+    )
+    .typeError("Năm xuất bản phải là số")
+    .required("Vui lòng nhập năm xuất bản")
+    .integer("Năm xuất bản phải là số nguyên"),
   quantity: yup
     .number()
-    .required("Nhập số lượng")
+    .transform((value, originalValue) =>
+      originalValue === "" ? undefined : value
+    )
+    .typeError("Số lượng phải là số")
+    .required("Vui lòng nhập số lượng")
+    .integer("Số lượng phải là số nguyên")
     .moreThan(0, "Số lượng phải lớn hơn 0"),
-  price: yup.number().required("Nhập đơn giá").min(0, "Giá không được âm"),
+  price: yup
+    .number()
+    .transform((value, originalValue) =>
+      originalValue === "" ? undefined : value
+    )
+    .typeError("Đơn giá phải là số")
+    .required("Vui lòng nhập đơn giá")
+    .min(0, "Giá không được âm"),
   description: yup.string().nullable(),
-  coverImage: yup.string().url("Phải là một URL hợp lệ").required(),
+  coverImage: yup
+    .string()
+    .url("Ảnh bìa phải là một URL hợp lệ")
+    .required("Vui lòng nhập ảnh bìa"),
 });
 
 // ✅ Hàm định dạng tiền tệ VNĐ
@@ -384,7 +430,12 @@ async function saveBook(values) {
 
 // Xoá sách
 async function deleteBook(id) {
-  if (confirm("Bạn có chắc chắn muốn xoá sách này?")) {
+  const ok = await confirmDialog({
+    title: "Xoá sách",
+    message: "Bạn có chắc chắn muốn xoá sách này?",
+    confirmText: "Xoá",
+  });
+  if (ok) {
     try {
       await api.delete(`/api/books/${id}`);
       message.value = "Xoá sách thành công!";
@@ -395,6 +446,31 @@ async function deleteBook(id) {
         "Lỗi khi xoá: " + (err.response?.data?.message || err.message);
       messageType.value = "error";
     }
+  }
+}
+
+// Xoá toàn bộ sách
+async function deleteAllBooks() {
+  const ok = await confirmDialog({
+    title: "Xoá toàn bộ sách",
+    message:
+      "Bạn có chắc chắn muốn xoá TOÀN BỘ sách? Hành động này không thể hoàn tác.",
+    confirmText: "Xoá tất cả",
+  });
+  if (!ok) {
+    return;
+  }
+
+  try {
+    const res = await api.delete("/api/books");
+    message.value = res.data?.message || "Đã xoá toàn bộ sách!";
+    messageType.value = "success";
+    await fetchBooks();
+  } catch (err) {
+    message.value =
+      "Lỗi khi xoá toàn bộ: " +
+      (err.response?.data?.message || err.message);
+    messageType.value = "error";
   }
 }
 

@@ -37,7 +37,7 @@
 
       <!-- Chip hiển thị tổng số (bên phải - style nút xanh) -->
       <div
-        class="bg-blue-600 text-white px-6 py-2 rounded-full font-bold text-sm shadow-sm whitespace-nowrap"
+        class="bg-primary text-white px-6 py-2 rounded-full font-bold text-sm shadow-sm whitespace-nowrap"
       >
         Tổng: {{ filteredCategories.length }} thể loại
       </div>
@@ -70,7 +70,12 @@
             >
               <v-icon>mdi-pencil</v-icon>
             </v-btn>
-            <v-btn icon color="red" @click="deleteCategory(category._id)">
+            <v-btn
+              v-if="isAdmin"
+              icon
+              color="red"
+              @click="deleteCategory(category._id)"
+            >
               <v-icon>mdi-delete</v-icon>
             </v-btn>
           </td>
@@ -122,7 +127,7 @@
                 label="Mô tả"
                 auto-grow
                 outlined
-                color="black"
+                color="primary"
                 class="mb-2"
                 :model-value="field.value"
                 @update:model-value="field.value = $event"
@@ -146,6 +151,15 @@ import { ref, computed, onMounted, watch } from "vue";
 import { Form, Field } from "vee-validate";
 import * as yup from "yup";
 import api from "@/services/api.service";
+import { confirmDialog } from "@/plugins/notify";
+
+let currentUser = {};
+try {
+  currentUser = JSON.parse(localStorage.getItem("user")) || {};
+} catch (error) {
+  currentUser = {};
+}
+const isAdmin = (currentUser.role || currentUser.vai_tro) === "admin";
 
 const dialog = ref(false);
 const search = ref("");
@@ -219,7 +233,12 @@ async function saveCategory(values) {
 }
 
 async function deleteCategory(id) {
-  if (confirm("Bạn có chắc chắn muốn xoá thể loại này?")) {
+  const ok = await confirmDialog({
+    title: "Xoá thể loại",
+    message: "Bạn có chắc chắn muốn xoá thể loại này?",
+    confirmText: "Xoá",
+  });
+  if (ok) {
     try {
       await api.delete(`/api/categories/${id}`);
       message.value = "Xoá thành công!";

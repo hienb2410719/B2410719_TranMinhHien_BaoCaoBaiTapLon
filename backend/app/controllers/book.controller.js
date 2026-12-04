@@ -2,6 +2,18 @@ const BookService = require("../services/book.service");
 const MongoDB = require("../utils/mongodb.util");
 const ApiError = require("../api-error");
 
+// Chỉ admin mới được xem đơn giá sách
+const hidePriceForReader = (book, role) => {
+  if (!book || role === "admin") return book;
+  const { don_gia, ...rest } = book;
+  return rest;
+};
+
+const hidePriceListForReader = (books, role) => {
+  if (role === "admin") return books;
+  return books.map((book) => hidePriceForReader(book, role));
+};
+
 exports.create = async (req, res, next) => {
   try {
     const bookService = new BookService(MongoDB.client);
@@ -29,7 +41,7 @@ exports.findAll = async (req, res, next) => {
     return next(new ApiError(500, "Lỗi khi lấy danh sách sách"));
   }
 
-  return res.send(documents);
+  return res.send(hidePriceListForReader(documents, req.role));
 };
 
 exports.findOne = async (req, res, next) => {
@@ -41,7 +53,7 @@ exports.findOne = async (req, res, next) => {
       return next(new ApiError(404, "Không tìm thấy sách"));
     }
 
-    return res.send(document);
+    return res.send(hidePriceForReader(document, req.role));
   } catch (error) {
     return next(
       new ApiError(500, `Lỗi khi truy xuất sách id=${req.params.id}`)
@@ -96,8 +108,18 @@ exports.findWithDetails = async (req, res, next) => {
   try {
     const bookService = new BookService(MongoDB.client);
     const books = await bookService.findWithDetails();
-    return res.send(books);
+    return res.send(hidePriceListForReader(books, req.role));
   } catch (error) {
     return next(new ApiError(500, "Lỗi khi lấy danh sách sách chi tiết"));
+  }
+};
+
+exports.findFeatured = async (req, res, next) => {
+  try {
+    const bookService = new BookService(MongoDB.client);
+    const books = await bookService.findFeatured(req.query.limit);
+    return res.send(hidePriceListForReader(books, req.role));
+  } catch (error) {
+    return next(new ApiError(500, "Lỗi khi lấy danh sách sách nổi bật"));
   }
 };

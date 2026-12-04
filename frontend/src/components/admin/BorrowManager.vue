@@ -8,12 +8,9 @@
         <h2 class="text-2xl font-bold text-gray-800">
           Quản lý Mượn Sách & Sự Cố
         </h2>
-        <p class="text-gray-500 text-sm mt-1">
-          Theo dõi phiếu mượn, trả sách và xử lý vi phạm
-        </p>
       </div>
       <div
-        class="bg-blue-50 text-blue-700 px-4 py-2 rounded-lg font-bold text-sm"
+        class="bg-red-50 text-primary px-4 py-2 rounded-lg font-bold text-sm"
       >
         Tổng: {{ filteredBorrows.length }} phiếu
       </div>
@@ -68,7 +65,7 @@
 
           <th class="font-bold text-gray-700">Chi phí</th>
           <th class="font-bold text-gray-700 text-center">Trạng thái</th>
-          <th class="font-bold text-gray-700">Sự cố / PA</th>
+          <th class="font-bold text-gray-700 issue-col">Sự cố / PA</th>
           <th class="font-bold text-gray-700 text-right">Hành động</th>
         </tr>
       </thead>
@@ -83,7 +80,7 @@
           </td>
 
           <!-- Độc giả -->
-          <td>
+          <td class="whitespace-nowrap">
             <div class="font-semibold text-gray-800">
               {{ borrow.docgia?.ho_ten }}
             </div>
@@ -134,7 +131,7 @@
           <td>
             <!-- Nếu có phí đền bù (Sự cố) -->
             <div v-if="borrow.phi_den_bu > 0">
-              <span class="text-purple-700 font-bold">{{
+              <span class="text-primary font-bold">{{
                 formatCurrency(borrow.phi_den_bu)
               }}</span>
               <div class="text-[10px] text-gray-400">Đền bù</div>
@@ -172,13 +169,13 @@
           </td>
 
           <!-- Sự cố & Phương án -->
-          <td>
+          <td class="issue-col">
             <div v-if="borrow.loai_su_co" class="text-xs">
               <div class="flex items-center text-red-600 font-bold">
                 <v-icon size="14" start>mdi-alert-circle</v-icon>
                 {{ getIssueText(borrow.loai_su_co) }}
               </div>
-              <div v-if="borrow.phuong_an_den_bu" class="mt-1 text-blue-700">
+              <div v-if="borrow.phuong_an_den_bu" class="mt-1 text-primary">
                 PA:
                 <strong>{{ getMethodText(borrow.phuong_an_den_bu) }}</strong>
               </div>
@@ -219,7 +216,7 @@
               <!-- Nút Giải quyết sự cố -->
               <v-btn
                 v-if="borrow.trang_thai === 'gap_su_co'"
-                color="purple"
+                color="primary"
                 size="small"
                 variant="flat"
                 class="px-2"
@@ -276,7 +273,7 @@
           v-model="currentPage"
           :length="totalPages"
           :total-visible="7"
-          active-color="black"
+          active-color="primary"
           variant="flat"
           rounded="circle"
         />
@@ -287,13 +284,13 @@
     <v-dialog v-model="resolveDialog" max-width="500px">
       <v-card class="rounded-lg">
         <v-card-title
-          class="bg-purple-700 text-white font-bold flex items-center"
+          class="bg-primary text-white font-bold flex items-center"
         >
           <v-icon start>mdi-gavel</v-icon> Giải quyết sự cố
         </v-card-title>
         <v-card-text class="pt-6">
           <div
-            class="bg-purple-50 p-4 rounded-lg mb-4 border border-purple-100"
+            class="bg-red-50 p-4 rounded-lg mb-4 border border-red-100"
           >
             <div class="grid grid-cols-2 gap-2 text-sm">
               <div class="text-gray-500">Độc giả:</div>
@@ -308,7 +305,7 @@
               </div>
 
               <div class="text-gray-500">Phương án:</div>
-              <div class="font-bold text-blue-700">
+              <div class="font-bold text-primary">
                 {{
                   getMethodText(selectedBorrow?.phuong_an_den_bu) || "Chưa chọn"
                 }}
@@ -317,10 +314,10 @@
 
             <div
               v-if="selectedBorrow?.phi_den_bu > 0"
-              class="mt-3 pt-3 border-t border-purple-200 flex justify-between items-center"
+              class="mt-3 pt-3 border-t border-red-200 flex justify-between items-center"
             >
               <span class="font-bold text-gray-700">Tổng thu:</span>
-              <span class="text-xl font-bold text-purple-700">{{
+              <span class="text-xl font-bold text-primary">{{
                 formatCurrency(selectedBorrow?.phi_den_bu)
               }}</span>
             </div>
@@ -331,7 +328,7 @@
             label="Ghi chú xử lý (VD: Đã nhận tiền/sách, Mã hóa đơn...)"
             rows="3"
             variant="outlined"
-            color="purple"
+            color="primary"
           ></v-textarea>
 
           <div class="text-xs text-gray-500 mt-2">
@@ -344,7 +341,7 @@
           <v-spacer></v-spacer>
           <v-btn variant="text" @click="resolveDialog = false">Hủy bỏ</v-btn>
           <v-btn
-            color="purple"
+            color="primary"
             variant="flat"
             class="text-white px-4"
             @click="confirmResolve"
@@ -360,6 +357,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from "vue";
 import api from "@/services/api.service";
+import { confirmDialog } from "@/plugins/notify";
 
 const borrows = ref([]);
 const search = ref("");
@@ -463,10 +461,10 @@ function calculateFine(borrow) {
 
 function getStatusColor(status) {
   const map = {
-    pending: "orange-darken-2",
-    borrowing: "blue",
-    returned: "green",
-    gap_su_co: "purple",
+    pending: "warning",
+    borrowing: "primary",
+    returned: "success",
+    gap_su_co: "error",
     da_xu_ly: "grey-darken-1",
   };
   return map[status] || "grey";
@@ -515,7 +513,13 @@ async function handleApprove(id) {
 }
 
 async function handleReturn(id) {
-  if (!confirm("Xác nhận trả sách bình thường?")) return;
+  const ok = await confirmDialog({
+    title: "Xác nhận trả sách",
+    message: "Xác nhận trả sách bình thường?",
+    confirmText: "Xác nhận",
+    tone: "info",
+  });
+  if (!ok) return;
   try {
     const today = new Date().toISOString();
     await api.put(`/api/borrows/${id}/return`, {
@@ -530,7 +534,12 @@ async function handleReturn(id) {
 }
 
 async function deleteBorrow(id) {
-  if (!confirm("Bạn có chắc muốn xoá bản ghi này?")) return;
+  const ok = await confirmDialog({
+    title: "Xoá bản ghi mượn",
+    message: "Bạn có chắc muốn xoá bản ghi này?",
+    confirmText: "Xoá",
+  });
+  if (!ok) return;
   try {
     await api.delete(`/api/borrows/${id}`);
     showMessage("Đã xóa bản ghi");
@@ -575,5 +584,11 @@ async function confirmResolve() {
 .v-table td {
   padding: 12px 16px !important;
   vertical-align: middle;
+}
+
+/* Chữ cột "Sự cố / PA" luôn màu đen cho dễ đọc */
+.issue-col,
+.issue-col * {
+  color: #000 !important;
 }
 </style>

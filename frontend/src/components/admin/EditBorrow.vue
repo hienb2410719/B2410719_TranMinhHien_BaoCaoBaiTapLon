@@ -7,7 +7,7 @@
       elevation="0"
     >
       <!-- Header -->
-      <div class="bg-black text-white p-6 text-center">
+      <div class="bg-primary text-white p-6 text-center">
         <v-icon size="40" class="mb-2">mdi-file-document-edit</v-icon>
         <h2 class="text-2xl font-bold uppercase tracking-wide">
           Chỉnh sửa Phiếu Mượn
@@ -19,7 +19,7 @@
         <div v-if="!initialValues" class="text-center py-10">
           <v-progress-circular
             indeterminate
-            color="black"
+            color="primary"
           ></v-progress-circular>
           <p class="mt-2 text-gray-500">Đang tải dữ liệu...</p>
         </div>
@@ -351,7 +351,7 @@
 
             <v-btn
               type="submit"
-              color="black"
+              color="primary"
               height="48"
               class="flex-1 text-white font-weight-bold"
               elevation="2"

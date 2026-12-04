@@ -14,6 +14,16 @@ exports.create = async (req, res, next) => {
       ngay_muon: req.body.ngay_muon ? new Date(req.body.ngay_muon) : new Date(),
       han_tra: req.body.han_tra ? new Date(req.body.han_tra) : null,
     };
+
+    // Độc giả chỉ được tạo phiếu cho chính mình; nhân viên/admin
+    // được lập phiếu tại quầy cho độc giả khác.
+    if (!["admin", "staff"].includes(req.role)) {
+      payload.ma_doc_gia = req.id;
+    }
+
+    if (!payload.ma_doc_gia) {
+      return next(new ApiError(400, "Thiếu thông tin độc giả"));
+    }
     const document = await borrowService.create(payload);
     return res.status(201).json(document);
   } catch (error) {
@@ -78,7 +88,12 @@ exports.update = async (req, res, next) => {
 exports.approve = async (req, res, next) => {
   try {
     const borrowService = new BorrowService(MongoDB.client);
-    const payload = { ...req.body };
+    const payload = {
+      ...req.body,
+      ngay_duyet: req.body.ngay_duyet
+        ? new Date(req.body.ngay_duyet)
+        : new Date(),
+    };
     const document = await borrowService.update(req.params.id, payload);
     if (!document) {
       return next(new ApiError(404, "Không tìm thấy phiếu mượn"));
@@ -136,7 +151,17 @@ exports.deleteAll = async (req, res, next) => {
 exports.findByUserId = async (req, res, next) => {
   try {
     const borrowService = new BorrowService(MongoDB.client);
-    const borrows = await borrowService.find({ ma_doc_gia: req.params.userId });
+    let borrows = await borrowService.find({ ma_doc_gia: req.params.userId });
+
+    // Độc giả không được xem đơn giá sách
+    if (req.role !== "admin") {
+      borrows = borrows.map((borrow) => {
+        if (!borrow.book) return borrow;
+        const { don_gia, ...book } = borrow.book;
+        return { ...borrow, book };
+      });
+    }
+
     return res.send(borrows);
   } catch (error) {
     console.error("FindByUserId Error:", error);

@@ -1,68 +1,88 @@
 <template>
-  <div class="h-[80vh] flex justify-center items-center bg-white mt-10">
-    <v-card
-      class="w-full max-w-md mx-auto p-8 rounded-2xl shadow-md border border-gray-200 bg-white"
-      elevation="2"
+  <AuthShell
+    eyebrow="Quản trị"
+    title="Đăng nhập quản trị"
+    description="Khu vực dành cho quản trị viên và nhân viên thư viện."
+    panel-title="Quản lý thư viện, gọn trong một màn hình."
+    panel-text="Theo dõi sách, độc giả, phiếu mượn và xử lý sự cố theo quyền được phân công."
+    :points="[
+      'Quản lý kho sách và người dùng',
+      'Theo dõi phiếu mượn, hạn trả',
+      'Xử lý sự cố và đền bù',
+    ]"
+    icon="mdi-shield-crown-outline"
+    panel-foot="Khu vực quản trị · Admin và nhân viên"
+  >
+    <v-alert
+      v-if="serverError"
+      type="error"
+      variant="tonal"
+      density="compact"
+      class="mb-5"
     >
-      <div class="text-center mb-6 mt-4">
-        <v-icon size="48" class="text-black mb-2">mdi-shield-account</v-icon>
-        <h2 class="text-2xl font-bold text-black">Đăng nhập Admin</h2>
+      {{ serverError }}
+    </v-alert>
 
-        <v-alert v-if="serverError" type="error" dense text>
-          {{ serverError }}
-        </v-alert>
-      </div>
+    <Form @submit="submitLogin" :validation-schema="schema" class="auth-form">
+      <Field name="email" v-slot="{ field, errors }">
+        <v-text-field
+          v-bind="field"
+          label="Email quản trị / nhân viên"
+          prepend-inner-icon="mdi-email-outline"
+          variant="outlined"
+          density="comfortable"
+          color="primary"
+          :error-messages="errors"
+          class="mb-3"
+        />
+      </Field>
 
-      <Form
-        @submit="submitLogin"
-        :validation-schema="schema"
-        class="space-y-5 px-6 pb-6"
+      <Field name="password" v-slot="{ field, errors }">
+        <v-text-field
+          v-bind="field"
+          :type="showPassword ? 'text' : 'password'"
+          label="Mật khẩu"
+          prepend-inner-icon="mdi-lock-outline"
+          :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
+          @click:append-inner="showPassword = !showPassword"
+          variant="outlined"
+          density="comfortable"
+          color="primary"
+          :error-messages="errors"
+          class="mb-5"
+        />
+      </Field>
+
+      <v-btn
+        type="submit"
+        color="primary"
+        variant="flat"
+        block
+        size="large"
+        class="submit-btn"
       >
-        <Field name="email" v-slot="{ field, errors }">
-          <v-text-field
-            v-bind="field"
-            label="Email"
-            prepend-inner-icon="mdi-email-outline"
-            variant="outlined"
-            color="black"
-            :error-messages="errors"
-            class="mb-2"
-          />
-        </Field>
+        Vào trang quản trị
+        <v-icon end size="18">mdi-arrow-right</v-icon>
+      </v-btn>
+    </Form>
 
-        <Field name="password" v-slot="{ field, errors }">
-          <v-text-field
-            v-bind="field"
-            :type="showPassword ? 'text' : 'password'"
-            label="Mật khẩu"
-            prepend-inner-icon="mdi-lock-outline"
-            :append-inner-icon="showPassword ? 'mdi-eye-off' : 'mdi-eye'"
-            @click:append-inner="showPassword = !showPassword"
-            variant="outlined"
-            color="black"
-            :error-messages="errors"
-            class="mb-2"
-          />
-        </Field>
-
-        <v-btn
-          type="submit"
-          class="bg-black text-white w-full py-3 rounded-md text-base"
-        >
-          Đăng nhập Admin
-        </v-btn>
-      </Form>
-    </v-card>
-  </div>
+    <template #footer>
+      Bạn là độc giả?
+      <router-link to="/login">Đăng nhập tại đây</router-link>
+    </template>
+  </AuthShell>
 </template>
 
 <script>
 import { Form, Field } from "vee-validate";
 import * as yup from "yup";
 import api from "@/services/api.service";
+import AuthShell from "@/components/AuthShell.vue";
+import notify from "@/plugins/notify";
+import { login } from "@/auth";
 
 export default {
-  components: { Form, Field },
+  components: { Form, Field, AuthShell },
 
   data() {
     return {
@@ -87,16 +107,22 @@ export default {
         const res = await api.post("/api/users/login", values);
         const { token, user } = res.data;
 
-        if (user.role !== "admin") {
-          this.serverError = "Bạn không có quyền truy cập (chỉ admin)";
+        if (!["admin", "staff"].includes(user.role)) {
+          this.serverError =
+            "Bạn không có quyền truy cập khu vực quản trị";
           return;
         }
 
-        localStorage.setItem("token", token);
-        localStorage.setItem("user", JSON.stringify(user));
+        login(user, token);
 
-        this.$router.push("/admin/dashboard");
-        alert("Đăng nhập admin thành công!");
+        this.$router.push(
+          user.role === "staff" ? "/admin/workspace" : "/admin/dashboard"
+        );
+        notify.success(
+          user.role === "admin"
+            ? "Đăng nhập quản trị thành công!"
+            : "Đăng nhập nhân viên thành công!"
+        );
       } catch (error) {
         this.serverError =
           error.response?.data?.message || "Sai tài khoản hoặc mật khẩu";
@@ -106,3 +132,15 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.auth-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.submit-btn {
+  min-height: 50px;
+  font-weight: 700;
+}
+</style>

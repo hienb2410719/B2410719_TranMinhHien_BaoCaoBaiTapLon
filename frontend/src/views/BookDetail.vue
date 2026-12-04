@@ -1,166 +1,193 @@
 <template>
-  <div class="max-w-6xl mx-auto py-10 px-4">
-    <v-card class="rounded-2xl shadow-md bg-white p-6">
-      <!-- Thông tin sách (GIỮ NGUYÊN) -->
-      <div class="grid md:grid-cols-2 gap-8 mb-10 px-6" v-if="book">
-        <v-img
-          :src="book.anh_bia"
-          class="rounded-xl shadow h-96 object-contain"
-        ></v-img>
-        <div class="flex flex-col justify-between">
-          <div>
-            <h1 class="text-3xl font-semibold text-gray-900 mb-2">
-              {{ book.ten_sach }}
-            </h1>
+  <div class="page detail-page">
+    <div class="wrap">
+      <router-link to="/books" class="back-link">
+        <v-icon size="18">mdi-arrow-left</v-icon>
+        Quay lại kho sách
+      </router-link>
 
-            <div class="flex flex-col gap-2 mb-4">
-              <p class="text-gray-600 text-sm">
-                Tác giả:
-                <span class="font-medium text-lg text-black">{{
-                  book.tacgia.ho_ten
-                }}</span>
-              </p>
-              <p class="text-green-700 font-bold text-xl">
-                {{ formatCurrency(book.don_gia) }}
-              </p>
-            </div>
-
-            <p class="text-gray-600 mb-6 text-justify leading-relaxed">
-              {{ book.mo_ta }}
-            </p>
-
-            <div
-              class="flex items-center flex-wrap gap-4 text-gray-700 text-sm bg-gray-50 p-4 rounded-lg border border-gray-100"
-            >
-              <div
-                class="flex items-center gap-2"
-                :class="book.so_luong > 0 ? 'text-blue-600' : 'text-red-600'"
-              >
-                <v-icon size="20">mdi-package-variant-closed</v-icon>
-                <span class="font-bold">
-                  {{
-                    book.so_luong > 0
-                      ? `Còn lại: ${book.so_luong} cuốn`
-                      : "Hết hàng"
-                  }}
-                </span>
-              </div>
-
-              <div class="flex items-center gap-2">
-                <v-icon size="20">mdi-calendar</v-icon>
-                <span>Năm XB: {{ book.nam_xuat_ban }}</span>
-              </div>
-
-              <div class="flex items-center gap-2">
-                <v-icon size="20">mdi-tag</v-icon>
-                <span>Thể loại: {{ book.theloai.ten_the_loai }}</span>
-              </div>
-
-              <div class="flex items-center gap-2" v-if="book.nhaxuatban">
-                <v-icon size="20">mdi-domain</v-icon>
-                <span>NXB: {{ book.nhaxuatban.ten_nxb }}</span>
-              </div>
-            </div>
+      <div v-if="book" class="detail-grid">
+        <aside class="cover-column">
+          <div class="cover-panel">
+            <v-img
+              :src="book.anh_bia"
+              :alt="`Bìa sách ${book.ten_sach}`"
+              class="detail-cover"
+              contain
+            ></v-img>
           </div>
+          <p class="cover-caption">Ảnh bìa từ kho dữ liệu thư viện</p>
+        </aside>
 
-          <v-btn
-            color="black"
-            class="mt-6 py-8 flex align-content-center text-white px-6 py-3 rounded-lg hover:bg-gray-800 transition-all"
-            @click="borrowBook"
-            :disabled="book.so_luong <= 0"
-          >
-            <v-icon start class="mr-1">mdi-book-check</v-icon>
-            {{ book.so_luong > 0 ? "Đăng ký mượn sách" : "Tạm hết sách" }}
-          </v-btn>
-        </div>
-      </div>
+        <div class="detail-copy">
+          <p class="eyebrow">{{ book.theloai?.ten_the_loai || "Sách" }}</p>
+          <h1 class="detail-title">{{ book.ten_sach }}</h1>
 
-      <!-- Đánh giá (GIỮ NGUYÊN) -->
-      <div class="mt-10 px-6 py-6 border-t">
-        <h2 class="text-2xl font-semibold text-gray-800 mb-4">
-          Đánh giá của bạn đọc
-        </h2>
-
-        <div
-          v-for="(review, index) in reviews"
-          :key="index"
-          class="mb-6 bg-gray-50 p-4 rounded-lg"
-          v-if="reviews.length"
-        >
-          <div class="flex items-center gap-3 mb-1">
-            <v-icon color="grey darken-2">mdi-account-circle</v-icon>
-            <span class="font-medium text-lg">{{ review.name }}</span>
-            <v-rating
-              :size="24"
-              :model-value="review.rating"
-              active-color="amber"
-              readonly
-              density="compact"
-            />
-          </div>
-          <p class="text-gray-500 text-xs ml-9 mb-2">
-            {{
-              new Date(review.createAt).toLocaleString("vi-VN", {
-                dateStyle: "short",
-                timeStyle: "short",
-              })
-            }}
+          <p class="byline">
+            Tác giả
+            <strong>{{ book.tacgia?.ho_ten || "Đang cập nhật" }}</strong>
+            <span v-if="book.nam_xuat_ban"> · {{ book.nam_xuat_ban }}</span>
           </p>
-          <p class="text-gray-800 ml-9">{{ review.comment }}</p>
-        </div>
-        <div class="text-center py-4 text-gray-500" v-else>
-          <span>Chưa có đánh giá nào cho cuốn sách này.</span>
-        </div>
 
-        <div class="mt-8">
-          <h3 class="text-lg font-semibold mb-2">Gửi đánh giá của bạn</h3>
-          <v-textarea
-            v-model="newReview.comment"
-            label="Nhập nội dung nhận xét..."
-            outlined
-            auto-grow
-            rows="3"
-            class="mb-2"
-          ></v-textarea>
-          <div class="flex items-center gap-4">
-            <span class="text-gray-600">Đánh giá sao:</span>
-            <v-rating
-              v-model="newReview.rating"
-              :size="32"
-              hover
-              active-color="amber"
-              color="grey-lighten-1"
-            />
+          <div v-if="isAdmin" class="price-row">
+            <span class="price">{{ formatCurrency(book.don_gia) }}</span>
+            <span class="price-note">Giá bìa · mức đền bù khi gặp sự cố</span>
           </div>
-          <div class="mt-4">
-            <v-btn color="black" class="text-white" @click="submitReview"
-              >Gửi đánh giá</v-btn
+
+          <p class="description">{{ book.mo_ta }}</p>
+
+          <dl class="spec-grid">
+            <div class="spec">
+              <dt>Trạng thái</dt>
+              <dd :class="{ 'is-out': book.so_luong <= 0 }">
+                {{
+                  book.so_luong > 0
+                    ? `Còn ${book.so_luong} cuốn`
+                    : "Tạm hết sách"
+                }}
+              </dd>
+            </div>
+            <div class="spec">
+              <dt>Năm xuất bản</dt>
+              <dd>{{ book.nam_xuat_ban || "Đang cập nhật" }}</dd>
+            </div>
+            <div class="spec">
+              <dt>Thể loại</dt>
+              <dd>{{ book.theloai?.ten_the_loai || "Đang cập nhật" }}</dd>
+            </div>
+            <div v-if="book.nhaxuatban" class="spec">
+              <dt>Nhà xuất bản</dt>
+              <dd>{{ book.nhaxuatban.ten_nxb }}</dd>
+            </div>
+          </dl>
+
+          <div class="detail-actions">
+            <v-btn
+              color="primary"
+              variant="flat"
+              size="large"
+              rounded="lg"
+              class="borrow-btn"
+              :disabled="book.so_luong <= 0"
+              @click="borrowBook"
             >
+              <v-icon start size="19">mdi-book-check-outline</v-icon>
+              {{ book.so_luong > 0 ? "Đăng ký mượn sách" : "Tạm hết sách" }}
+            </v-btn>
+            <p class="borrow-hint">
+              Mượn tối đa 5 cuốn mỗi đầu sách · Thời hạn 14 ngày
+            </p>
           </div>
         </div>
       </div>
-    </v-card>
 
-    <!-- Dialog Mượn sách (ĐÃ SỬA NÚT MƯỢN) -->
-    <v-dialog v-model="borrowDialog" max-width="500px">
-      <v-card class="p-4 rounded-lg">
-        <v-card-title class="text-xl font-bold text-center"
-          >Thông tin mượn sách</v-card-title
-        >
-        <v-divider class="my-2"></v-divider>
+      <div v-else class="detail-loading">
+        <v-progress-circular indeterminate color="primary"></v-progress-circular>
+        <p>Đang tải thông tin sách...</p>
+      </div>
 
-        <p
-          v-if="borrowErrorMessage"
-          class="text-red-600 my-2 text-center font-bold bg-red-50 p-2 rounded"
-        >
-          {{ borrowErrorMessage }}
-        </p>
+      <section class="reviews-section">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Độc giả</p>
+            <h2 class="section-title">Đánh giá & nhận xét</h2>
+          </div>
+          <span class="review-count">
+            {{ reviews.length ? `${reviews.length} đánh giá` : "Chưa có đánh giá" }}
+          </span>
+        </div>
 
-        <v-card-text>
-          <div class="mb-4">
-            <p class="font-semibold">{{ book?.ten_sach }}</p>
-            <p class="text-sm text-green-700 font-bold">
-              Giá cọc/đền bù: {{ formatCurrency(book?.don_gia) }}
+        <div class="reviews-layout">
+          <div class="review-list">
+            <article
+              v-for="(review, index) in reviews"
+              :key="index"
+              class="review-item"
+            >
+              <div class="review-head">
+                <v-avatar size="38" class="review-avatar">
+                  <span>{{ (review.name || "?").charAt(0) }}</span>
+                </v-avatar>
+                <div class="review-who">
+                  <strong>{{ review.name }}</strong>
+                  <span>{{ formatReviewDate(review.createAt) }}</span>
+                </div>
+                <v-rating
+                  :model-value="review.rating"
+                  :size="17"
+                  color="amber-darken-2"
+                  readonly
+                  density="compact"
+                />
+              </div>
+              <p class="review-text">{{ review.comment }}</p>
+            </article>
+
+            <div v-if="!reviews.length" class="no-reviews">
+              <v-icon size="34" color="primary">mdi-comment-outline</v-icon>
+              <p>Chưa có đánh giá nào cho cuốn sách này.</p>
+            </div>
+          </div>
+
+          <aside class="review-form">
+            <h3>Gửi đánh giá của bạn</h3>
+            <p class="form-note">Chia sẻ cảm nhận sau khi đọc cuốn sách này.</p>
+
+            <v-textarea
+              v-model="newReview.comment"
+              label="Nội dung nhận xét"
+              variant="outlined"
+              auto-grow
+              rows="4"
+              color="primary"
+              class="mt-4"
+            ></v-textarea>
+
+            <div class="rating-row">
+              <span>Đánh giá sao</span>
+              <v-rating
+                v-model="newReview.rating"
+                :size="26"
+                hover
+                color="amber-darken-2"
+                density="compact"
+              />
+            </div>
+
+            <v-btn
+              color="primary"
+              variant="flat"
+              block
+              size="large"
+              class="submit-review"
+              @click="submitReview"
+            >
+              Gửi đánh giá
+            </v-btn>
+          </aside>
+        </div>
+      </section>
+    </div>
+
+    <v-dialog v-model="borrowDialog" max-width="520px">
+      <v-card class="borrow-dialog">
+        <div class="dialog-head">
+          <p class="eyebrow">Phiếu mượn</p>
+          <h2>Thông tin mượn sách</h2>
+        </div>
+
+        <v-card-text class="pt-5">
+          <p
+            v-if="borrowErrorMessage"
+            class="error-note"
+          >
+            {{ borrowErrorMessage }}
+          </p>
+
+          <div class="borrow-book">
+            <p class="borrow-book-title">{{ book?.ten_sach }}</p>
+            <p v-if="isAdmin" class="borrow-book-price">
+              Giá cọc / đền bù: {{ formatCurrency(book?.don_gia) }}
             </p>
           </div>
 
@@ -172,6 +199,7 @@
             max="5"
             variant="outlined"
             density="comfortable"
+            color="primary"
             @input="checkQuantity"
           />
 
@@ -180,18 +208,16 @@
             :close-on-content-click="false"
             transition="scale-transition"
             offset-y
-            max-width="290px"
-            min-width="auto"
           >
-            <template #activator="{ on, attrs }">
+            <template #activator="{ props }">
               <v-text-field
+                v-bind="props"
                 v-model="borrowForm.borrowDate"
                 label="Ngày bắt đầu mượn"
                 readonly
-                v-bind="attrs"
-                v-on="on"
                 variant="outlined"
                 density="comfortable"
+                color="primary"
                 append-inner-icon="mdi-calendar"
               />
             </template>
@@ -204,24 +230,16 @@
             />
           </v-menu>
 
-          <div class="bg-blue-50 p-3 rounded mt-2">
-            <p class="text-sm text-blue-800">
-              📅 Ngày trả dự kiến (2 tuần): <strong>{{ dueDate }}</strong>
-            </p>
+          <div class="due-note">
+            Ngày trả dự kiến (14 ngày): <strong>{{ dueDate }}</strong>
           </div>
         </v-card-text>
 
-        <!-- PHẦN ĐÃ SỬA: Đảm bảo nút hiện rõ -->
-        <v-card-actions class="px-6 pb-6 pt-0 flex justify-end gap-3">
-          <v-btn variant="text" @click="borrowDialog = false">Huỷ</v-btn>
-          <!-- Sử dụng variant="flat" để chắc chắn có nền màu đen -->
-          <v-btn
-            color="black"
-            variant="flat"
-            class="text-white font-bold bg-black"
-            @click="confirmBorrow"
-          >
-            Mượn sách
+        <v-card-actions class="pa-5 pt-0">
+          <v-spacer></v-spacer>
+          <v-btn variant="text" @click="borrowDialog = false">Hủy</v-btn>
+          <v-btn color="primary" variant="flat" @click="confirmBorrow">
+            Xác nhận mượn
           </v-btn>
         </v-card-actions>
       </v-card>
@@ -230,9 +248,9 @@
 </template>
 
 <script>
-// Giữ nguyên phần Script như cũ
-import { useRouter, useRoute } from "vue-router";
 import api from "@/services/api.service";
+import { isAdmin as checkIsAdmin } from "@/auth";
+import notify from "@/plugins/notify";
 
 export default {
   name: "BookDetail",
@@ -255,6 +273,9 @@ export default {
     };
   },
   computed: {
+    isAdmin() {
+      return checkIsAdmin();
+    },
     minDate() {
       return new Date().toISOString().substr(0, 10);
     },
@@ -265,14 +286,12 @@ export default {
     },
   },
   async created() {
-    const route = useRoute();
-    const bookId = route.params.id;
+    const bookId = this.$route.params.id;
 
     try {
       const response = await api.get(`/api/books/${bookId}`);
       this.book = response.data;
 
-      // Lấy danh sách comment
       const commentsRes = await api.get(`/api/comments/books/${bookId}`);
       this.reviews = commentsRes.data
         .map((c) => ({
@@ -293,6 +312,14 @@ export default {
         style: "currency",
         currency: "VND",
       }).format(value);
+    },
+
+    formatReviewDate(value) {
+      if (!value) return "";
+      return new Date(value).toLocaleString("vi-VN", {
+        dateStyle: "short",
+        timeStyle: "short",
+      });
     },
 
     checkQuantity() {
@@ -316,12 +343,12 @@ export default {
       const userId = user?.id;
 
       if (!this.newReview.comment || this.newReview.rating <= 0) {
-        alert("❗ Vui lòng nhập nhận xét và đánh giá.");
+        notify.warning("Vui lòng nhập nhận xét và đánh giá.");
         return;
       }
 
       if (!userId) {
-        alert("❗ Vui lòng đăng nhập để gửi đánh giá.");
+        notify.warning("Vui lòng đăng nhập để gửi đánh giá.");
         return;
       }
 
@@ -333,7 +360,7 @@ export default {
           ti_le: this.newReview.rating,
         };
 
-        const res = await api.post("/api/comments", payload);
+        await api.post("/api/comments", payload);
 
         this.reviews.unshift({
           name: user.name,
@@ -343,10 +370,10 @@ export default {
         });
 
         this.newReview = { comment: "", rating: 0 };
-        alert("✅ Cảm ơn bạn đã gửi đánh giá!");
+        notify.success("Cảm ơn bạn đã gửi đánh giá!");
       } catch (error) {
         console.error("Lỗi khi gửi đánh giá:", error);
-        alert("❌ Gửi đánh giá thất bại. Vui lòng thử lại.");
+        notify.error("Gửi đánh giá thất bại. Vui lòng thử lại.");
       }
     },
     borrowBook() {
@@ -361,29 +388,28 @@ export default {
       this.borrowErrorMessage = "";
 
       if (borrowDate < new Date(today.toDateString())) {
-        this.borrowErrorMessage =
-          "❌ Ngày mượn không được là ngày trong quá khứ!";
+        this.borrowErrorMessage = "Ngày mượn không được là ngày trong quá khứ.";
         return;
       }
 
       if (this.borrowForm.quantity <= 0) {
-        this.borrowErrorMessage = "❌ Số lượng phải lớn hơn 0!";
+        this.borrowErrorMessage = "Số lượng phải lớn hơn 0.";
         return;
       }
       if (this.borrowForm.quantity > 5) {
         this.borrowErrorMessage =
-          "❌ Bạn chỉ được mượn tối đa 5 cuốn cho đầu sách này!";
+          "Bạn chỉ được mượn tối đa 5 cuốn cho đầu sách này.";
         return;
       }
       if (this.book.so_luong < this.borrowForm.quantity) {
-        this.borrowErrorMessage = `❌ Số lượng trong kho chỉ còn ${this.book.so_luong} cuốn!`;
+        this.borrowErrorMessage = `Số lượng trong kho chỉ còn ${this.book.so_luong} cuốn.`;
         return;
       }
 
       const user = JSON.parse(localStorage.getItem("user"));
       const userId = user?.id;
       if (!userId) {
-        this.borrowErrorMessage = "❌ Vui lòng đăng nhập để mượn sách!";
+        this.borrowErrorMessage = "Vui lòng đăng nhập để mượn sách.";
         return;
       }
 
@@ -405,7 +431,7 @@ export default {
 
         if (hasOverdue) {
           this.borrowErrorMessage =
-            "🚫 Bạn có sách quá hạn chưa trả. Vui lòng trả sách trước khi mượn tiếp!";
+            "Bạn có sách quá hạn chưa trả. Vui lòng trả sách trước khi mượn tiếp.";
           return;
         }
 
@@ -417,14 +443,398 @@ export default {
           han_tra: this.dueDate,
         });
 
-        alert("✅ Đăng ký mượn sách thành công!");
+        notify.success("Đăng ký mượn sách thành công!");
         this.borrowDialog = false;
       } catch (err) {
         console.error(err);
         this.borrowErrorMessage =
-          err?.response?.data?.message || "Có lỗi xảy ra khi xử lý!";
+          err?.response?.data?.message || "Có lỗi xảy ra khi xử lý.";
       }
     },
   },
 };
 </script>
+
+<style scoped>
+.detail-page {
+  padding-top: 36px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 32px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.back-link:hover {
+  color: var(--red);
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 0.86fr 1.14fr;
+  align-items: start;
+  gap: 64px;
+  padding-bottom: 72px;
+}
+
+.cover-column {
+  position: sticky;
+  top: 104px;
+}
+
+.cover-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 500px;
+  padding: 38px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.detail-cover {
+  max-height: 480px;
+  filter: drop-shadow(0 26px 34px rgba(26, 21, 18, 0.24));
+}
+
+.cover-caption {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+.detail-title {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 3.6vw, 3.3rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+
+.byline {
+  margin: 0 0 26px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.byline strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.price-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px;
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.price {
+  color: var(--red);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 600;
+}
+
+.price-note {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.description {
+  margin: 26px 0;
+  color: var(--ink-soft);
+  font-size: 0.94rem;
+  line-height: 1.8;
+  text-align: justify;
+}
+
+.spec-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 30px;
+  border-top: 1px solid var(--line);
+}
+
+.spec {
+  padding: 14px 16px 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.spec:nth-child(even) {
+  padding-left: 18px;
+  border-left: 1px solid var(--line);
+}
+
+.spec dt {
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.spec dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.spec dd.is-out {
+  color: var(--red);
+}
+
+.detail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.borrow-btn {
+  align-self: flex-start;
+  min-height: 54px;
+  padding-inline: 28px;
+  font-weight: 700;
+}
+
+.borrow-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.detail-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 90px 0;
+  color: var(--muted);
+}
+
+.reviews-section {
+  padding: 54px 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.review-count {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.reviews-layout {
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr;
+  align-items: start;
+  gap: 56px;
+}
+
+.review-item {
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.review-item:first-child {
+  padding-top: 0;
+}
+
+.review-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.review-avatar {
+  background: var(--ivory-deep);
+  color: var(--red);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.review-who {
+  display: flex;
+  flex-direction: column;
+  margin-right: auto;
+}
+
+.review-who strong {
+  font-size: 0.86rem;
+  color: var(--ink);
+}
+
+.review-who span {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.review-text {
+  margin: 12px 0 0 50px;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  line-height: 1.7;
+}
+
+.no-reviews {
+  padding: 34px 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.no-reviews p {
+  margin: 8px 0 0;
+}
+
+.review-form {
+  position: sticky;
+  top: 104px;
+  padding: 26px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+
+.review-form h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.form-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.rating-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 20px;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.submit-review {
+  min-height: 48px;
+  font-weight: 700;
+}
+
+.dialog-head {
+  padding: 26px 26px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.borrow-book {
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  background: var(--ivory);
+  border-left: 3px solid var(--red);
+}
+
+.borrow-book-title {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.borrow-book-price {
+  margin: 0;
+  color: var(--red);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.due-note {
+  padding: 12px 14px;
+  background: var(--red-soft);
+  color: var(--red-deep);
+  font-size: 0.8rem;
+}
+
+.error-note {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: var(--red-soft);
+  color: var(--red-deep);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+@media (max-width: 1024px) {
+  .detail-grid {
+    gap: 40px;
+  }
+
+  .reviews-layout {
+    grid-template-columns: 1fr;
+    gap: 34px;
+  }
+
+  .review-form {
+    position: static;
+  }
+}
+
+@media (max-width: 860px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cover-column {
+    position: static;
+  }
+
+  .cover-panel {
+    min-height: 380px;
+  }
+
+  .detail-cover {
+    max-height: 360px;
+  }
+}
+
+@media (max-width: 600px) {
+  .spec-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .spec:nth-child(even) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .borrow-btn {
+    width: 100%;
+  }
+
+  .review-text {
+    margin-left: 0;
+  }
+}
+</style>

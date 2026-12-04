@@ -1,18 +1,60 @@
 <template>
-    <div class="min-h-screen flex flex-col items-center justify-center bg-gray-100 text-gray-800 px-4 text-center">
-        <div class="animate-bounce text-red-600 text-8xl font-extrabold drop-shadow-lg">
-            404
-        </div>
-        <h1 class="text-3xl font-bold mt-4">Oops! Trang không tồn tại.</h1>
-        <p class="mt-2 text-gray-600">
-            Có vẻ như bạn đã truy cập một liên kết không hợp lệ hoặc trang đã bị xóa.
-        </p>
-        <router-link to="/" class="mt-6 inline-block px-6 py-3 bg-black text-white rounded-lg shadow-md">
-            Quay về trang chủ
-        </router-link>
+  <div class="notfound">
+    <div class="notfound-inner">
+      <p class="eyebrow">Lỗi 404</p>
+      <h1>Trang bạn tìm không có trong thư viện.</h1>
+      <p class="notfound-text">
+        Liên kết có thể đã bị xóa hoặc không còn tồn tại. Hãy quay về trang chủ
+        hoặc mở lại kho sách.
+      </p>
+      <div class="notfound-actions">
+        <v-btn to="/" color="primary" variant="flat" size="large" rounded="lg">
+          Về trang chủ
+        </v-btn>
+        <v-btn to="/books" variant="outlined" size="large" rounded="lg">
+          Mở kho sách
+        </v-btn>
+      </div>
     </div>
+  </div>
 </template>
 
-<script setup>
-// Không cần logic JS phức tạp ở đây
-</script>
+<style scoped>
+.notfound {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 76px);
+  padding: 60px 22px;
+  background: var(--ivory);
+}
+
+.notfound-inner {
+  max-width: 620px;
+  text-align: center;
+}
+
+.notfound h1 {
+  margin: 0 0 18px;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4.5vw, 3.2rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.notfound-text {
+  max-width: 460px;
+  margin: 0 auto 30px;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.75;
+}
+
+.notfound-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+</style>

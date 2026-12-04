@@ -6,12 +6,9 @@
           <!-- Header -->
           <div class="d-flex align-center justify-space-between mb-6">
             <div>
-              <h2 class="text-h4 font-weight-bold text-blue-grey-darken-3">
+              <h2 class="text-h4 font-weight-bold text-ink">
                 Quản lý Đánh giá & Bình luận
               </h2>
-              <p class="text-subtitle-1 text-grey-darken-1 mt-1">
-                Xem và kiểm duyệt ý kiến từ độc giả
-              </p>
             </div>
             <v-avatar color="amber-darken-2" variant="tonal" size="56">
               <v-icon size="32">mdi-star-face</v-icon>
@@ -65,7 +62,7 @@
               <!-- ✅ CỘT 2: TÊN SÁCH -->
               <template v-slot:item.book_name="{ item }">
                 <div
-                  class="font-weight-bold text-body-2 text-blue-grey-darken-4 line-clamp-2"
+                  class="font-weight-bold text-body-2 text-ink line-clamp-2"
                   :title="item.book?.ten_sach"
                 >
                   {{ item.book?.ten_sach }}
@@ -170,6 +167,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from "vue";
 import api from "@/services/api.service";
+import { confirmDialog } from "@/plugins/notify";
 
 const comments = ref([]);
 const search = ref("");
@@ -253,12 +251,13 @@ watch(search, () => {
 // --- 4. Các chức năng khác ---
 
 const deleteComment = async (id) => {
-  if (
-    !confirm(
-      "Bạn chắc chắn muốn xóa đánh giá này? Hành động này không thể hoàn tác."
-    )
-  )
-    return;
+  const ok = await confirmDialog({
+    title: "Xoá đánh giá",
+    message:
+      "Bạn chắc chắn muốn xóa đánh giá này? Hành động này không thể hoàn tác.",
+    confirmText: "Xoá",
+  });
+  if (!ok) return;
 
   try {
     await api.delete(`/api/comments/${id}`);

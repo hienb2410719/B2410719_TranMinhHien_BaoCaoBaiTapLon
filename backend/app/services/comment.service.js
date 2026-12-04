@@ -114,7 +114,16 @@ class CommentService {
     const filter = {
       _id: ObjectId.isValid(id) ? new ObjectId(id) : null,
     };
-    const update = this.extractCommentData(payload);
+
+    const update = {};
+    if (payload.noi_dung !== undefined) update.noi_dung = payload.noi_dung;
+    if (payload.ti_le !== undefined)
+      update.ti_le = Number(payload.ti_le) || 5;
+
+    if (Object.keys(update).length === 0) {
+      return await this.findById(id);
+    }
+
     const result = await this.Comment.findOneAndUpdate(
       filter,
       { $set: update },

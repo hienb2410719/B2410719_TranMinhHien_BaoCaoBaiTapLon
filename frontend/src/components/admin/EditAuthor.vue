@@ -5,8 +5,8 @@
       elevation="2"
     >
       <div class="text-center mb-6 mt-4">
-        <v-icon size="48" class="text-black mb-2">mdi-account-edit</v-icon>
-        <h2 class="text-2xl font-bold text-black">Chỉnh sửa Tác giả</h2>
+        <v-icon size="48" class="text-ink mb-2">mdi-account-edit</v-icon>
+        <h2 class="text-2xl font-bold text-ink">Chỉnh sửa Tác giả</h2>
       </div>
 
       <Form
@@ -23,7 +23,7 @@
             label="Tên tác giả"
             prepend-inner-icon="mdi-account"
             variant="outlined"
-            color="black"
+            color="primary"
             :error-messages="errors"
             class="mb-2"
             :model-value="field.value"
@@ -37,7 +37,7 @@
             label="Quốc tịch"
             prepend-inner-icon="mdi-earth"
             variant="outlined"
-            color="black"
+            color="primary"
             :error-messages="errors"
             class="mb-2"
             :model-value="field.value"
@@ -51,7 +51,7 @@
             label="Tiểu sử"
             prepend-inner-icon="mdi-book-open-page-variant"
             variant="outlined"
-            color="black"
+            color="primary"
             :error-messages="errors"
             rows="4"
             class="mb-2"
@@ -63,7 +63,7 @@
         <div class="flex space-x-3">
           <v-btn
             type="button"
-            class="bg-black text-white w-1/2 py-3 rounded-md text-base"
+            class="bg-primary text-white w-1/2 py-3 rounded-md text-base"
             depressed
             @click="cancelEdit"
           >
@@ -72,7 +72,7 @@
 
           <v-btn
             type="submit"
-            class="bg-black text-white w-1/2 py-3 rounded-md text-base"
+            class="bg-primary text-white w-1/2 py-3 rounded-md text-base"
             depressed
           >
             Cập nhật
