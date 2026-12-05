@@ -38,8 +38,9 @@ api.interceptors.response.use(
     const isAuthRequest =
       url.includes("/login") || url.includes("/register");
 
-    // Token hết hạn/không hợp lệ: xóa phiên và đưa về trang đăng nhập phù hợp
-    if ((status === 401 || status === 403) && !isAuthRequest) {
+    // Token hết hạn/không hợp lệ: xóa phiên và đưa về trang đăng nhập phù hợp.
+    // Chỉ 401 (token sai/hết hạn) mới đăng xuất; 403 (không đủ quyền) chỉ báo lỗi.
+    if (status === 401 && !isAuthRequest) {
       const hadToken = !!localStorage.getItem("token");
       localStorage.removeItem("token");
       localStorage.removeItem("user");

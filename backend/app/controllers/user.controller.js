@@ -159,6 +159,62 @@ exports.update = async (req, res, next) => {
   }
 };
 
+// Kích hoạt / tạm ngừng tài khoản độc giả (admin & staff) và nhân viên (chỉ admin)
+exports.updateStatus = async (req, res, next) => {
+  try {
+    const { trang_thai } = req.body;
+
+    if (!["active", "inactive"].includes(trang_thai)) {
+      return next(new ApiError(400, "Trạng thái tài khoản không hợp lệ"));
+    }
+
+    const userService = new UserService(MongoDB.client);
+    const currentUser = await userService.findById(req.params.id);
+
+    if (!currentUser) {
+      return next(new ApiError(404, "Không tìm thấy người dùng"));
+    }
+
+    if (currentUser.vai_tro === "admin") {
+      return next(
+        new ApiError(
+          403,
+          "Không thể thay đổi trạng thái tài khoản quản trị viên"
+        )
+      );
+    }
+
+    // Nhân viên chỉ được thay đổi trạng thái độc giả;
+    // riêng admin được phép tạm ngừng/kích hoạt tài khoản nhân viên.
+    if (currentUser.vai_tro === "staff" && req.role !== "admin") {
+      return next(
+        new ApiError(
+          403,
+          "Chỉ quản trị viên mới có quyền thay đổi trạng thái tài khoản nhân viên"
+        )
+      );
+    }
+
+    const updated = await userService.update(req.params.id, { trang_thai });
+
+    const targetLabel =
+      currentUser.vai_tro === "staff" ? "nhân viên" : "độc giả";
+
+    return res.send({
+      message:
+        trang_thai === "active"
+          ? `Đã kích hoạt tài khoản ${targetLabel}`
+          : `Đã tạm ngừng tài khoản ${targetLabel}`,
+      data: sanitizeUser(updated),
+    });
+  } catch (error) {
+    console.error("Update status error:", error);
+    return next(
+      new ApiError(500, "Không thể cập nhật trạng thái tài khoản")
+    );
+  }
+};
+
 exports.getProfile = async (req, res, next) => {
   try {
     const userService = new UserService(MongoDB.client);

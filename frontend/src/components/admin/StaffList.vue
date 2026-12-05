@@ -77,6 +77,29 @@
           </td>
           <td>
             <v-btn
+              v-if="reader.vai_tro === 'staff'"
+              :color="
+                reader.trang_thai === 'active' ? 'orange-darken-2' : 'green'
+              "
+              class="mr-2 my-2"
+              icon
+              size="small"
+              :title="
+                reader.trang_thai === 'active'
+                  ? 'Tạm ngừng tài khoản'
+                  : 'Kích hoạt tài khoản'
+              "
+              @click="toggleStatus(reader)"
+            >
+              <v-icon>
+                {{
+                  reader.trang_thai === "active"
+                    ? "mdi-account-lock-outline"
+                    : "mdi-account-check-outline"
+                }}
+              </v-icon>
+            </v-btn>
+            <v-btn
               color="blue"
               class="mr-2 my-2"
               icon
@@ -290,7 +313,7 @@ import { ref, computed, watch } from "vue";
 import { Field, Form } from "vee-validate";
 import * as yup from "yup";
 import api from "@/services/api.service";
-import { confirmDialog } from "@/plugins/notify";
+import { confirmDialog, notify } from "@/plugins/notify";
 
 const props = defineProps({ users: { type: Array, default: () => [] } });
 const emit = defineEmits(["refresh"]);
@@ -400,6 +423,47 @@ async function saveReader(values) {
     message.value =
       "Có lỗi xảy ra: " + (err.response?.data?.message || err.message);
     messageType.value = "error";
+  }
+}
+
+// KÍCH HOẠT / TẠM NGỪNG (chỉ áp dụng cho tài khoản nhân viên)
+async function toggleStatus(staff) {
+  const isActive = staff.trang_thai === "active";
+  const nextStatus = isActive ? "inactive" : "active";
+
+  const ok = await confirmDialog({
+    title: isActive ? "Tạm ngừng tài khoản" : "Kích hoạt tài khoản",
+    message: isActive
+      ? `Tạm ngừng tài khoản của ${staff.ho_ten}? Nhân viên sẽ không thể đăng nhập.`
+      : `Kích hoạt lại tài khoản của ${staff.ho_ten}?`,
+    confirmText: isActive ? "Tạm ngừng" : "Kích hoạt",
+    tone: isActive ? "danger" : "info",
+  });
+  if (!ok) return;
+
+  try {
+    const { data } = await api.put(`/api/users/${staff._id}/status`, {
+      trang_thai: nextStatus,
+    });
+
+    const updatedStatus = data?.data?.trang_thai || nextStatus;
+    readers.value = readers.value.map((item) =>
+      item._id === staff._id
+        ? { ...item, trang_thai: updatedStatus }
+        : item
+    );
+
+    notify(
+      isActive
+        ? "Đã tạm ngừng tài khoản nhân viên."
+        : "Đã kích hoạt tài khoản nhân viên."
+    );
+    emit("refresh");
+  } catch (err) {
+    notify(
+      err.response?.data?.message || "Không thể cập nhật trạng thái tài khoản",
+      "error"
+    );
   }
 }
 

@@ -33,7 +33,7 @@
           <th>Giới tính</th>
           <th>Ngày sinh</th>
           <th>Trạng thái</th>
-          <th v-if="!readOnly">Hành động</th>
+          <th>Hành động</th>
         </tr>
       </thead>
       <tbody>
@@ -47,15 +47,35 @@
           <td class="whitespace-nowrap">{{ reader.ngaysinh ? reader.ngaysinh.split("T")[0] : "" }}</td>
           <td>
             <v-chip
-              :color="reader.trang_thai === 'active' ? 'green' : 'red'"
+              :color="reader.trang_thai === 'active' ? 'green' : 'orange-darken-2'"
               variant="flat"
               size="small"
             >
-              {{ reader.trang_thai === "active" ? "Hoạt động" : "Khoá" }}
+              {{ reader.trang_thai === "active" ? "Hoạt động" : "Tạm ngừng" }}
             </v-chip>
           </td>
-          <td v-if="!readOnly">
+          <td>
             <v-btn
+              :color="reader.trang_thai === 'active' ? 'orange-darken-2' : 'green'"
+              class="my-2"
+              icon
+              :title="
+                reader.trang_thai === 'active'
+                  ? 'Tạm ngừng tài khoản'
+                  : 'Kích hoạt tài khoản'
+              "
+              @click="toggleStatus(reader)"
+            >
+              <v-icon>
+                {{
+                  reader.trang_thai === "active"
+                    ? "mdi-account-lock-outline"
+                    : "mdi-account-check-outline"
+                }}
+              </v-icon>
+            </v-btn>
+            <v-btn
+              v-if="!readOnly"
               color="blue"
               class="my-2"
               icon
@@ -63,13 +83,18 @@
             >
               <v-icon>mdi-pencil</v-icon>
             </v-btn>
-            <v-btn icon color="red" @click="deleteReader(reader._id)">
+            <v-btn
+              v-if="!readOnly"
+              icon
+              color="red"
+              @click="deleteReader(reader._id)"
+            >
               <v-icon>mdi-delete</v-icon>
             </v-btn>
           </td>
         </tr>
         <tr v-if="paginatedReaders.length === 0">
-          <td :colspan="readOnly ? 8 : 9" class="text-center py-4 text-gray-500">
+          <td colspan="9" class="text-center py-4 text-gray-500">
             Không có độc giả nào.
           </td>
         </tr>
@@ -94,7 +119,7 @@
 <script setup>
 import { ref, computed, watch } from "vue";
 import api from "@/services/api.service";
-import { confirmDialog } from "@/plugins/notify";
+import { confirmDialog, notify } from "@/plugins/notify";
 
 const props = defineProps({
   users: { type: Array, default: () => [] },
@@ -132,6 +157,47 @@ watch(search, () => (currentPage.value = 1));
 function updatePagination() {
   if (currentPage.value > totalPages.value) {
     currentPage.value = totalPages.value || 1;
+  }
+}
+
+// KÍCH HOẠT / TẠM NGỪNG
+async function toggleStatus(reader) {
+  const isActive = reader.trang_thai === "active";
+  const nextStatus = isActive ? "inactive" : "active";
+
+  const ok = await confirmDialog({
+    title: isActive ? "Tạm ngừng tài khoản" : "Kích hoạt tài khoản",
+    message: isActive
+      ? `Tạm ngừng tài khoản của ${reader.ho_ten}? Độc giả sẽ không thể đăng nhập.`
+      : `Kích hoạt lại tài khoản của ${reader.ho_ten}?`,
+    confirmText: isActive ? "Tạm ngừng" : "Kích hoạt",
+    tone: isActive ? "danger" : "info",
+  });
+  if (!ok) return;
+
+  try {
+    const { data } = await api.put(`/api/users/${reader._id}/status`, {
+      trang_thai: nextStatus,
+    });
+
+    const updatedStatus = data?.data?.trang_thai || nextStatus;
+    readers.value = readers.value.map((item) =>
+      item._id === reader._id
+        ? { ...item, trang_thai: updatedStatus }
+        : item
+    );
+
+    notify(
+      isActive
+        ? "Đã tạm ngừng tài khoản độc giả."
+        : "Đã kích hoạt tài khoản độc giả."
+    );
+    emit("refresh");
+  } catch (err) {
+    notify(
+      err.response?.data?.message || "Không thể cập nhật trạng thái tài khoản",
+      "error"
+    );
   }
 }
 

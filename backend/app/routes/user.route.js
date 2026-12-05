@@ -17,6 +17,15 @@ router.post("/register", optionalAuth, userController.register);
 
 router.post("/login", userController.login);
 
+// Admin và nhân viên được kích hoạt / tạm ngừng tài khoản độc giả.
+// Riêng admin được phép kích hoạt / tạm ngừng tài khoản nhân viên.
+router.put(
+  "/:id/status",
+  verifyToken,
+  requireRole("admin", "staff"),
+  userController.updateStatus
+);
+
 router.put("/:id", verifyToken, adminOrSelf("id"), userController.update);
 router.get("/:id", verifyToken, requireRole("admin"), userController.getById);
 router.delete(
